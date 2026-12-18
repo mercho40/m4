@@ -13,6 +13,8 @@ Both are tracked, so a fresh clone gets the skills and the symlink together.
 | `elysiajs` | https://github.com/elysiajs/skills | `8fd8031` | `elysia/` |
 | `shadcn-svelte` | https://github.com/huntabyte/shadcn-svelte | `493481f` | `skills/shadcn-svelte/` |
 | `svelte-core-bestpractices` | https://github.com/sveltejs/ai-tools | `6b5d0da` | `tools/skills/svelte-core-bestpractices/` |
+| `workers-best-practices` | https://github.com/cloudflare/skills | `632f781` | `skills/workers-best-practices/` |
+| `wrangler` | https://github.com/cloudflare/skills | `632f781` | `skills/wrangler/` |
 
 The Svelte tooling was previously delivered by the `svelte@svelte` Claude Code
 plugin. That plugin is now disabled: it installs outside the repo, so teammates
@@ -38,6 +40,10 @@ check runs `drizzle-kit skills version` and tells you when they differ. Its fix,
 `svelte-code-writer` and the `svelte-file-editor` subagent from the same Svelte repo were dropped too: the first wraps
 the Svelte MCP's tools in a CLI, and `.claude/settings.json` turns that MCP on; the second started a subagent for every
 `.svelte` edit, against the one-implementer rule.
+
+`workers-best-practices` and `wrangler` replace the Cloudflare Claude Code plugin, which Codex could not use. Their
+licence is `cloudflare-LICENSE` (Apache 2.0). The plugin's other skills were left out; its MCP server
+(`https://mcp.cloudflare.com/mcp`) is set up per project in T3 Code.
 
 ## Adapted, not vendored
 
