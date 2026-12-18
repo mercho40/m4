@@ -75,7 +75,7 @@ Stop at the gate instead, and hand over as `full-stop` does, when the PR:
 ## Watch the deploy
 
 The merge starts the Deploy workflow on `main` (`.github/workflows/deploy.yml`): `Test` if that commit was not tested,
-the migrations, the API through Haloy, then the web app to Cloudflare Workers with wrangler. Wait for its run on the merge commit
+the migrations, the API through Haloy, then the web app to Cloudflare Workers with `cf`. Wait for its run on the merge commit
 with one background `gh run watch <id> --exit-status`. A deploy that skips because its variables and secrets are not
 configured (`docs/operations.md`) is not a failure: report it as skipped. If it fails, read its log and report what
 failed; do not run Rollback or push a fix to `main` without asking. A fix goes through a new PR.

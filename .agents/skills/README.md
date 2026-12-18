@@ -14,7 +14,7 @@ Both are tracked, so a fresh clone gets the skills and the symlink together.
 | `shadcn-svelte` | https://github.com/huntabyte/shadcn-svelte | `bca34ee` | `skills/shadcn-svelte/` |
 | `svelte-core-bestpractices` | https://github.com/sveltejs/ai-tools | `32e081d` | `tools/skills/svelte-core-bestpractices/` |
 | `workers-best-practices` | https://github.com/cloudflare/skills | `632f781` | `skills/workers-best-practices/` |
-| `wrangler` | https://github.com/cloudflare/skills | `632f781` | `skills/wrangler/` |
+| `cf-cli` | https://github.com/cloudflare/skills | `632f781` | `skills/cf-cli/` |
 
 The Svelte tooling was previously delivered by the `svelte@svelte` Claude Code
 plugin. That plugin is now disabled: it installs outside the repo, so teammates
@@ -27,8 +27,8 @@ To update, re-clone at a newer commit and copy the same directories:
 
 ```sh
 git clone --depth 1 https://github.com/cloudflare/skills /tmp/cloudflare-skills
-rm -r .agents/skills/wrangler
-cp -R /tmp/cloudflare-skills/skills/wrangler .agents/skills/wrangler
+rm -r .agents/skills/cf-cli
+cp -R /tmp/cloudflare-skills/skills/cf-cli .agents/skills/cf-cli
 ```
 
 `elysiajs` stays at `8fd8031` while this repo is on Elysia 1.4: upstream's next commit (`1466d85`) rewrote the skill for
@@ -46,7 +46,7 @@ used by the skill.
 the Svelte MCP's tools in a CLI, and `.claude/settings.json` turns that MCP on; the second started a subagent for every
 `.svelte` edit, against the one-implementer rule.
 
-`workers-best-practices` and `wrangler` replace the Cloudflare Claude Code plugin, which Codex could not use. Their
+`workers-best-practices` and `cf-cli` replace the Cloudflare Claude Code plugin, which Codex could not use. Their
 licence is `cloudflare-LICENSE` (Apache 2.0). The plugin's other skills were left out; its MCP server
 (`https://mcp.cloudflare.com/mcp`) is set up per project in T3 Code.
 

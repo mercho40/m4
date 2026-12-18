@@ -18,7 +18,8 @@
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "outputs": [".svelte-kit/**", "!.svelte-kit/generated/dev/**", "server"]
+      "env": ["WEB_DOMAIN", "PREVIEW_DOMAIN", "CLOUDFLARE_PREVIEW_BUILD"],
+      "outputs": [".svelte-kit/**", "!.svelte-kit/generated/dev/**", ".cloudflare/output/**", "server"]
     },
     "transit": {
       "dependsOn": ["^transit"]

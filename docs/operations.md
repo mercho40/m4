@@ -24,12 +24,12 @@ some but not all of its values fails the Deploy job rather than ship half-config
 | `CLOUDFLARE_ACCOUNT_ID`      | variable | deploy, rollback, pr, preview-*        | The Cloudflare account the Worker lives in.                                                                            |
 | `PUBLIC_API_URL`             | variable | ci, deploy                             | The API's origin, `https://api.example.com`: haloy.yaml's domain. Inlined into the web build.                          |
 | `PUBLIC_SITE_URL`            | variable | ci, deploy                             | The web app's canonical origin: `https://` and `WEB_DOMAIN`, or the Worker's `workers.dev` URL. Must be haloy.yaml's `WEB_URL`. |
-| `WEB_DOMAIN`                 | variable | deploy                                 | Optional: production's custom domain, `app.example.com`. Without it the Worker serves only its `workers.dev` URL. Unsetting it detaches nothing: remove the old domain in the dashboard. |
+| `WEB_DOMAIN`                 | variable | ci, deploy                               | Optional: production's custom domain, `app.example.com`. Without it the Worker serves only its `workers.dev` URL. Unsetting it detaches nothing: remove the old domain in the dashboard. |
 | `NEON_API_KEY`               | secret   | deploy, pr, preview-*                  | Optional: restore points before migrating, the migration rehearsal, and previews' databases.                           |
 | `NEON_PROJECT_ID`            | variable | deploy, pr, preview-*                  | The Neon project production lives in.                                                                                  |
 | `NEON_PARENT_BRANCH`         | variable | deploy, pr                             | Production's branch (its name or id).                                                                                  |
 | `NEON_ROLE`, `NEON_DATABASE` | variable | pr                                     | The role and database in `DATABASE_URL`; default `neondb_owner` and `neondb`.                                          |
-| `PREVIEW_DOMAIN`             | variable | deploy, pr, preview-*                  | The previews' parent domain (see Previews). Turns previews on, with the Haloy, Cloudflare and Neon rows above.                |
+| `PREVIEW_DOMAIN`             | variable | ci, deploy, pr, preview-*                | The previews' parent domain (see Previews). Turns previews on, with the Haloy, Cloudflare and Neon rows above.                |
 | `PREVIEW_BETTER_AUTH_SECRET` | secret   | pr                                     | Previews' own secret, never production's.                                                                              |
 | `PREVIEW_MAX`                | variable | pr                                     | Open previews allowed at once; default 2.                                                                              |
 | `TURBO_TEAM`                 | variable | ci, deploy                             | Optional: the Vercel team slug whose Remote Cache Turborepo uses.                                                      |
@@ -43,9 +43,10 @@ some but not all of its values fails the Deploy job rather than ship half-config
    pages: `workers.dev` is a public suffix, and no cookie spans it.
 2. Cloudflare: the zones of `WEB_DOMAIN` and `PREVIEW_DOMAIN`, if set, on the account; the Worker's custom domains create
    their own DNS records and certificates. The API's host points at the Haloy server.
-3. Nothing to set on the Worker by hand: each deploy sends `PUBLIC_SITE_URL` as a var and
-   `BETTER_AUTH_SECRET` as a secret, and drops any other var. A var added in the dashboard does not survive a deploy;
-   add it to the workflow instead.
+3. Nothing to set on the Worker by hand: each deploy carries `PUBLIC_SITE_URL` as a var and
+   `BETTER_AUTH_SECRET` as a secret. Add any other var to `apps/web/cloudflare.config.ts`, not in the
+   dashboard: a deploy overwrites vars and settings changed there. A secret is declared there too, and its value added to
+   the secrets file in `deploy.yml`.
 4. Run the Deploy workflow by hand once. Unconfigured runs succeed too, so a push would deploy only what changed since
    the last of them; a manual run deploys both halves.
 
@@ -70,7 +71,7 @@ runs uncached: slower, never wrong.
 
 - Every push to `main` deploys (`deploy.yml`). If CI's `Test` already passed on exactly that tree in the PR it squashes,
   it is not tested again. Then, each only if it changed since the last successful deploy: migrations, the API with
-  Haloy, then the web app with `wrangler deploy`, built with the `PUBLIC_*` variables. Workers has no Git integration
+  Haloy, then the web app with `cf deploy`, built with the `PUBLIC_*` variables. Workers has no Git integration
   here: nothing deploys the web app but this job.
 - A change to a variable deploys nothing by itself: run the Deploy workflow by hand after changing one.
 - With Neon configured, a deploy that migrates first leaves a restore point, `backup/pre-deploy-<sha7>`, for 3 days;
@@ -83,7 +84,7 @@ runs uncached: slower, never wrong.
 ## Rolling back
 
 - The `Rollback` workflow (Actions): run it with an empty version to list candidates, then again with the chosen one.
-  `back` takes a Haloy deployment id, `web` a Worker version id (`wrangler deployments list`). Never from a laptop:
+  `back` takes a Haloy deployment id, `web` a Worker version id (`cf workers deployments list`). Never from a laptop:
   haloy reads local `.env` files.
 - A Worker version keeps the secret and vars it shipped with, so a web rollback restores those too. The next Deploy
   replaces it as usual.

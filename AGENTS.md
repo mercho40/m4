@@ -75,14 +75,13 @@ Bun monorepo with Turborepo. Two apps (`apps/back`, `apps/web`), one shared
 package (`packages/eslint-config`), and the Playwright suite in `e2e/`.
 
 Every dependency's version lives once, in the root `package.json`'s
-`workspaces.catalog`; workspaces write `"catalog:"`. Root `bunfig.toml` refuses
-releases younger than 3 days (`minimumReleaseAge`; the exemption syntax is in
-its comment) and keeps the isolated linker explicit. `trustedDependencies` is
-empty, so no dependency runs install scripts.
+`workspaces.catalog`; workspaces write `"catalog:"`. Root `bunfig.toml` keeps
+the isolated linker explicit. `trustedDependencies` is empty, so no dependency
+runs install scripts.
 
 **`apps/back`** (port 3000) — Elysia API server with Better Auth, Drizzle ORM, PostgreSQL.
 
-**`apps/web`** (port 3001) — SvelteKit 3 frontend on Svelte 5 with runes and Tailwind CSS 4, deployed to Cloudflare Workers via `@sveltejs/adapter-cloudflare` (`apps/web/wrangler.jsonc`). Single dark theme: there is no light palette, no `.dark` class and no theme switcher, so the former `dark:` utilities were promoted to base styles in the UI components.
+**`apps/web`** (port 3001) — SvelteKit 3 frontend on Svelte 5 with runes and Tailwind CSS 4, deployed to Cloudflare Workers via `@sveltejs/adapter-cloudflare` (`apps/web/cloudflare.config.ts`). Single dark theme: there is no light palette, no `.dark` class and no theme switcher, so the former `dark:` utilities were promoted to base styles in the UI components.
 
 ### Type-Safe API Communication
 
@@ -94,7 +93,7 @@ Server loads should pass `event.fetch`: `handleFetch` in `hooks.server.ts` attac
 
 `apps/web` depends on `@repo/back` (`workspace:*`) so Turborepo can see the edge and invalidate the web type-check when the backend contract changes. That edge is for types only: `apps/web/turbo.json` clears the `^build` dependency the root config gives `build`, so building the web app does not compile the backend's binary first. If the web app ever depends on a library package that needs building, list it there.
 
-**Both apps must resolve the same `elysia` copy**, or `treaty<App>` fails with "does not satisfy the constraint 'Elysia<…>'". Bun's isolated installer gives a package a separate copy for each distinct set of resolved peers, and `elysia` has `typescript` and `@types/bun` as optional peers. So both apps declare the same `typescript` (`~6.0.3`), and `apps/back` uses `bun-types` rather than `@types/bun`, which the web app does not have. The catalog gives both the same ranges; confirm with `readlink apps/*/node_modules/elysia` after changing either app's dev dependencies. CI's `.github/scripts/single-copies.sh` checks it (and `typescript`, `better-auth`) on every PR. The web app's extra `@typescript/native` (TypeScript 7 under an alias) is what `svelte-check --tsgo` requires, and it is not a peer of anything.
+**Both apps must resolve the same `elysia` copy**, or `treaty<App>` fails with "does not satisfy the constraint 'Elysia<…>'". Bun's isolated installer gives a package a separate copy for each distinct set of resolved peers, and `elysia` has `typescript` and `@types/bun` as optional peers. So both apps declare the same `typescript` (`~6.0.3`), and `apps/back` uses `bun-types` rather than `@types/bun`, which the web app does not have. The catalog gives both the same ranges; confirm with `readlink apps/*/node_modules/elysia` after changing either app's dev dependencies. CI's `.github/scripts/single-copies.sh` checks it (and `typescript`, `better-auth`) on every PR. The web app's extra `@typescript/native` (TypeScript 7 under an alias) is what `svelte-check --tsgo` requires, with `@sveltejs/ts-content-mapper` (in `apps/web/tsconfig.json`) to read `.svelte` files; it is not a peer of anything.
 
 ### Authentication Flow
 
@@ -190,22 +189,26 @@ validators of its own.
 ## Deployment
 
 **`apps/web` → Cloudflare Workers.** `@sveltejs/adapter-cloudflare` builds the
-Worker into `.svelte-kit/cloudflare`; `wrangler.jsonc` names it (`m4-web`) and
-sets its placement:
+Worker into `.cloudflare/output`, and `cf`, Cloudflare's CLI, ships that build
+(`cf deploy --prebuilt`). `cf` does not know SvelteKit, so never `cf dev` or
+`cf build`: Vite does both, under Node, because `cloudflare.config.ts` does not
+load under Bun. That file names the Worker (`m4-web`) and sets its placement:
 `aws:sa-east-1`, so it runs next to the API and its database in São Paulo
 rather than at the edge nearest the visitor, since server-side calls to the API
 (session revalidation) would otherwise cross the continent. Static assets and
 prerendered pages still come from the nearest edge. `nodejs_als` is the only
 Node API it needs; don't turn on `nodejs_compat` without a reason. The Worker's
-runtime values are its vars and secrets, not a process environment: the Deploy
-job sends `PUBLIC_SITE_URL` and `BETTER_AUTH_SECRET` with every deploy.
-`wrangler.jsonc` holds no domains: m4 is a template, so what differs per
-deployment (the build values, production's custom domain, the preview domain)
-lives in repository variables, and Deploy writes the domains into a generated
-config (`.github/scripts/web-deploy-config.ts`). With no custom domain the
-Worker serves only its `workers.dev` URL. Run
-the production build locally on workerd with `bun run --cwd apps/web preview`
-(`wrangler dev`, reading `apps/web/.env`); `bun run e2e` does the same.
+runtime values are its vars and secrets, not a process environment:
+`PUBLIC_SITE_URL` is in the build, and the Deploy job sends `BETTER_AUTH_SECRET`
+with every deploy. m4 is a template, so what differs per deployment (the build
+values, production's custom domain, the preview domain) lives in repository
+variables, which `cloudflare.config.ts` reads while building. A variable it
+reads must also be in `turbo.json`'s `build.env`, or a cached build ships
+another deployment's values. With no custom domain the Worker serves only its
+`workers.dev` URL. Run the production build locally on workerd with
+`bun run --cwd apps/web preview` (`vite preview`; `BETTER_AUTH_SECRET` comes
+from `apps/web/.env`, but `PUBLIC_SITE_URL` only if exported when building);
+`bun run e2e` does the same.
 
 **`apps/back` → Docker, deployed with Haloy.** Build context is the repo root,
 not `apps/back`, because the Bun workspace install needs the root lockfile:
@@ -233,7 +236,7 @@ only because both apps are on `localhost`, where cookies ignore the port.
 **Every push to `main` deploys**, through `.github/workflows/deploy.yml`: CI's
 `Test` (skipped when the PR already passed on the same tree), then migrations,
 then the API with Haloy (`apps/back/haloy.yaml`), then the web app with
-`wrangler deploy`. The API goes first because a new web build may call a new endpoint;
+`cf deploy`. The API goes first because a new web build may call a new endpoint;
 a change both sides must agree on ships the side that tolerates the other first,
 in its own commit. Nothing else deploys the web app (no Workers Git
 integration). Each half skips with a notice until its secrets and variables are
@@ -263,7 +266,7 @@ it cannot migrate itself. `drizzle-kit` needs the `pg` devDependency; the
 - Web tests are Vitest in Node for logic modules (`hooks.server.ts`), reading
   the committed `apps/web/.env.test`.
 - `e2e/` is Playwright: its own API and web servers (ports 3070/3071; the web
-  app's production build under `wrangler dev`) and database (`m4_e2e`), never
+  app's production build under `vite preview`) and database (`m4_e2e`), never
   the dev servers. Specs end in `.e2e.ts`. Chromium
   once: `cd e2e && bunx playwright install chromium`.
 
@@ -307,7 +310,7 @@ Generates a Svelte Playground link with the provided code. After completing the 
 
 Skills live in `.agents/skills/`, with `.claude/skills` symlinked to that
 directory so Claude Code picks them up. Vendored: `elysiajs`, `shadcn-svelte`,
-`svelte-core-bestpractices`, `drizzle`, `workers-best-practices`, `wrangler`.
+`svelte-core-bestpractices`, `drizzle`, `workers-best-practices`, `cf-cli`.
 Written for this repo, after tstack:
 `review-loop`, `council`, `file-pr`, `full-send`, `full-stop`, `takeover`,
 `modernize`, `design-review`, and `test-m4`. See `.agents/skills/README.md` for

@@ -20,8 +20,9 @@ coverage
 # Turbo
 .turbo
 
-# Wrangler's local state, and its local secrets file if anyone makes one
-.wrangler/
+# Cloudflare's build output, generated types and local state, and its local
+# secrets file if anyone makes one
+.cloudflare/
 .dev.vars*
 
 # Build Outputs

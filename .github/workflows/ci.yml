@@ -91,13 +91,16 @@ jobs:
       - name: Test
         if: steps.base.outputs.docs_only != 'true'
         run: bunx turbo run test
-      # Production's build values, as the Deploy job builds with them; the
-      # template's placeholders until they are set.
+      # Production's build values, as the Deploy job builds with them (the
+      # domains go into the Worker's built config); the template's
+      # placeholders until they are set.
       - name: Lint, type-check and build
         if: steps.base.outputs.docs_only != 'true'
         env:
           PUBLIC_API_URL: ${{ vars.PUBLIC_API_URL || 'https://api.example.com' }}
           PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL || 'https://app.example.com' }}
+          WEB_DOMAIN: ${{ vars.WEB_DOMAIN }}
+          PREVIEW_DOMAIN: ${{ vars.PREVIEW_DOMAIN }}
         run: bunx turbo run lint check-types build
 
       - name: Migration folders are consistent

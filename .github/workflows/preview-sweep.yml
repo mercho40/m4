@@ -57,7 +57,7 @@ jobs:
           fi
           workers='[]'
           if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            # The Worker's name is the one in apps/web/wrangler.jsonc.
+            # The Worker's name is the one in apps/web/cloudflare.config.ts.
             workers=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
               "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/workers/m4-web/previews" \
               | jq '[.. | .name? // empty | strings | select(test("^pr-[0-9]+$")) | ltrimstr("pr-") | tonumber]') \
