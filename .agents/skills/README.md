@@ -36,7 +36,7 @@ check runs `drizzle-kit skills version` and tells you when they differ. Its fix,
 
 `shadcn-svelte/assets/` (screenshots), `evals/` and `agents/openai.yml` were dropped — not used by the skill.
 `svelte-code-writer` and the `svelte-file-editor` subagent from the same Svelte repo were dropped too: the first wraps
-the Svelte MCP's tools in a CLI, and `.claude/settings.json` turns that MCP on; the second started a subagent for every
+the Svelte MCP's tools in a CLI, and T3 Code provides that MCP; the second started a subagent for every
 `.svelte` edit, against the one-implementer rule.
 
 ## Adapted, not vendored
@@ -73,7 +73,7 @@ default. This repo generates and migrates; it never uses `push` or `pull`,
 whatever the skill says about local iteration.
 
 `drizzle-kit mcp` (a stdio MCP server exposing `generate`, `fix_conflicts`,
-`push`, `pull`, `check`, `export` and `up`) is not registered in `.mcp.json`.
+`push`, `pull`, `check`, `export` and `up`) is not registered.
 It adds nothing the CLI's `--output json` does not give, it has no `migrate`,
 it reads `drizzle.config.ts` from its own working directory (so it would need a
 wrapper that starts it in `apps/back`), and it would hand agents `push` and

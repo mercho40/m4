@@ -312,9 +312,10 @@ directory so Claude Code picks them up. Vendored: `elysiajs`, `shadcn-svelte`,
 `modernize`, `design-review`, and `test-m4`. See `.agents/skills/README.md` for
 provenance, pinned commits, and what was deliberately left out.
 
-`.mcp.json` registers two remote HTTP documentation servers, `better-auth` and
-`svelte`. Both are read-only and need no credentials, so any harness that reads
-`.mcp.json` gets them; `.claude/settings.json` turns them on without a prompt.
+The `better-auth` and `svelte` documentation servers (remote HTTP, read-only, no
+credentials) are set up per project in T3 Code, which gives them to Claude and
+Codex alike. Outside T3 Code, add them to your own agent:
+`https://mcp.better-auth.com/mcp` and `https://mcp.svelte.dev/mcp`.
 Nothing here depends on a Claude Code plugin.
 
 ## Documentation Lookup

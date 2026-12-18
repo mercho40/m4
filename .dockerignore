@@ -50,7 +50,6 @@ apps/web/.playwright-cli
 # Agent tooling and docs — no effect on the binary
 .agents
 .claude
-.mcp.json
 AGENTS.md
 README.md
 docs
