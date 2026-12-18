@@ -1,5 +1,4 @@
 {
-  "enabledPlugins": {},
   "enabledMcpjsonServers": ["svelte", "better-auth"],
   "skillListingBudgetFraction": 0.02
 }
