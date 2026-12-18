@@ -48,7 +48,8 @@ Repo: <abs path> Base: <sha> Intent: <intent> Out of scope: <scope> Checks: <res
 See: git diff <base> [-- <paths>]; git status --short (read untracked files).
 Read AGENTS.md and the surrounding code. Find bugs, broken callers, a mismatch with the intent, and broken rules
 from AGENTS.md (authentication and sessions, cookies across the two origins, migrations, env vars, the Eden contract).
-Skip style unless it hides a bug. Hold to the smallest change: flag code, tests or guards the intent does not need.
+Skip style unless it hides a bug. Hold to the smallest change: flag code, guards or low-value tests the intent does not
+need. Ask for a test only if you name the realistic regression and why the existing checks miss it.
 Other paths, rare cases, small performance costs and extra compatibility are nits.
 blocker = the intended case is wrong. should = a real bug callers will hit, within the intent. nit = the rest.
 Reply:
@@ -58,15 +59,16 @@ R1 [blocker|should|nit] <file>:<line> <claim>. Fix: <suggestion>   (stable ids)
 
 ## 3. Answer findings
 
-Check each finding and its severity yourself; another path, a rare case or a small cost is a nit, whatever its label.
+Check each finding and its severity yourself; another path, a rare case, a small cost or a bare
+"add a test" is a nit, whatever its label.
 
 - Agree: the smallest fix. Prefer deleting or narrowing code over a new helper, cache, lock or option. Add one focused
   test only if the fix changes behaviour a test should hold.
 - Disagree: say why, with evidence (file:line, a test, output).
 - Out of scope, or a nit: decline in one line and list it as a follow-up.
 
-Re-run the checks and `git diff --shortstat <base>`. If the review grew the diff, cut first. Do not agree just to end
-the loop.
+Re-run the checks and `git diff --shortstat <base>`. If the review grew the diff, cut first; if it is still
+meaningfully bigger, stop and ask the user. Do not agree just to end the loop.
 
 ## 4. Next round
 

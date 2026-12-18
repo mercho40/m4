@@ -39,7 +39,8 @@ Stay active from step 1 to step 7: if you end your turn while checks are pending
 
 Evidence you saw yourself in this session, the most direct the change allows:
 
-- Reproduce the failure, apply the fix, and watch the same reproduction pass.
+- Reproduce the failure, apply the fix, and watch the same reproduction pass. Delete a test you wrote only for that,
+  unless it meets AGENTS.md's bar ("Testing").
 - The tests of what you touched (`bun test <file>` in `apps/back`, against Postgres; `bunx vitest run <file>` in
   `apps/web`; `bun run e2e` for a flow across both apps), and `bun run check`.
 - For UI and runtime behaviour, run it and look at the change in a browser (`test-m4`). Green tests do not prove a
@@ -85,7 +86,7 @@ A question in a normal message goes unseen and the thread looks done. Ask with t
 (`AskUserQuestion`), with all the context in the question: the PR link, what blocks you, and the options with your
 recommendation first. Ask only when you cannot go on alone: you cannot prove the change, the gate cannot pass and you
 cannot fix it, the next step is outside what this request allows, the goal is ambiguous in a way that changes the
-result, another PR makes this one obsolete, or the deploy failed. Decide everything else with sensible defaults, and
+result, the review has meaningfully grown the change, another PR makes this one obsolete, or the deploy failed. Decide everything else with sensible defaults, and
 list those decisions in the report.
 
 If no answer comes, take the safe path: leave the PR open and unmerged, and start the final message with the question.

@@ -51,14 +51,17 @@ For a change, a plan or a design doc. Before it starts, fix what you already kno
 cover it (AGENTS.md); do not hand the council known bugs.
 
 Each member scores it out of 10 and lists findings, with the same severities and format as `review-loop`'s brief
-(`blocker`, `should`, `nit`, with a file, a line and a fix). As each answer arrives, check its findings against the code
+(`blocker`, `should`, `nit`, with a file, a line and a fix). Tell them to flag low-value tests, and not to take points
+off for a missing permanent test on a narrow fix that comes with proof. As each answer arrives, check its findings
+against the code
 and decide while the others run; once all have answered, fix what you agree with in the smallest way and decline the
 rest with evidence. Then a new round with fresh members, the ledger of fixed and declined findings, and what changed
 since.
 
 Stop when every member scores 9 or more with no `blocker` or `should` open, or early when a round returns only nits
 (verdict `approved` either way). After 3 rounds (more only when the user asks) the verdict is `stuck`: show the open
-items, both sides in two or three lines, and the user decides. A review that grows the change is failing: fight scope.
+items, both sides in two or three lines, and the user decides. A review that grows the change is failing: fight scope,
+and ask the user before going on if the change has grown meaningfully.
 
 ## The PR
 
