@@ -307,7 +307,8 @@ Generates a Svelte Playground link with the provided code. After completing the 
 
 Skills live in `.agents/skills/`, with `.claude/skills` symlinked to that
 directory so Claude Code picks them up. Vendored: `elysiajs`, `shadcn-svelte`,
-`svelte-core-bestpractices`, `drizzle`. Written for this repo, after tstack:
+`svelte-core-bestpractices`, `drizzle`, `workers-best-practices`, `wrangler`.
+Written for this repo, after tstack:
 `review-loop`, `council`, `file-pr`, `full-send`, `full-stop`, `takeover`,
 `modernize`, `design-review`, and `test-m4`. See `.agents/skills/README.md` for
 provenance, pinned commits, and what was deliberately left out.
