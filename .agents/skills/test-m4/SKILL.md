@@ -34,7 +34,8 @@ Use the harness's browser: T3 Code's preview tools, Claude in Chrome, or the `ag
 5. **Sign in** at `/login` with the same address and password: back on `/account`.
 
 Then the change itself, signed in and signed out where it applies, and the paths around it, not only the one you
-changed.
+changed. Look at the rendered page as the person using it would (layout, alignment, hierarchy, the whole flow) and fix
+what feels awkward or unfinished.
 
 - **Widths.** A phone's (390 px) and a laptop's. There is one dark theme and one language.
 - For a visible change, take before and after screenshots for the PR. Upload them to the PR; never commit them.

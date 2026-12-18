@@ -21,9 +21,10 @@ a PR. `AGENTS.md` holds the rules that follow from them; this file holds the why
   is what makes rolling the API back safe.
 - **D-5. One implementer and one review per PR.** The review is `review-loop` (a fresh Claude Opus run, at most three
   rounds), or a `council` when the user asks for one. PR checks require its line in the description.
-- **D-6. TypeScript stays on 6 for now.** svelte-check and SvelteKit 3.2 accept only TypeScript 5 or 6 as their peer,
-  and both apps must declare the same `typescript` so they share one `elysia` copy. TypeScript 7 runs beside it as
-  `@typescript/native` for `svelte-check --tsgo`. Revisit when svelte-check's peer range allows 7.
+- **D-6. TypeScript stays on 6 for now.** svelte-check and SvelteKit accept TypeScript 7 only from 7.1, and
+  typescript-eslint nothing above 6.0; both apps must declare the same `typescript` so they share one `elysia` copy.
+  TypeScript 7 runs beside it as `@typescript/native` for `svelte-check --tsgo`. Revisit when
+  typescript-eslint's peer range allows 7.1.
 - **D-7. New dependency versions wait 3 days** (`minimumReleaseAge` in `bunfig.toml`), and no dependency runs install
   scripts (`trustedDependencies: []`): a compromised release usually surfaces within that window.
 - **D-8. The web app runs on Cloudflare Workers, placed in São Paulo.** Same platform as Restoman's frontends, deployed
@@ -37,5 +38,10 @@ a PR. `AGENTS.md` holds the rules that follow from them; this file holds the why
 
 ## Open
 
+- When to move `@sveltejs/adapter-cloudflare` past 8.0.2, pinned exactly. From 8.0.3 it bundles the server's
+  dependencies in `vite dev`, where a signed-out `/account` then returns 500 instead of redirecting, and copies `.env`
+  over `.env.test` under Vitest. 9 moves the build output and deploys through a generated config in `.wrangler/`, and 10
+  replaces `wrangler.jsonc` with `cloudflare.config.ts`: either means reworking Deploy, previews,
+  `web-deploy-config.ts` and Turborepo's cached outputs, so it gets its own PR, straight to 10.
 - Whether to register `drizzle-kit mcp`. Not now: it adds nothing the CLI's `--output json` lacks, and it hands agents
   `push` and `fix_conflicts`, which write to a live database or delete migration folders.

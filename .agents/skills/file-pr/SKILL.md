@@ -50,7 +50,8 @@ Then, each only when it applies:
   `Not reviewed: <why>`. PR checks refuse a description without one.
 
 Then the model and harness that made it, subagents that wrote part of it included: `Made with <model> in <harness>.`
-Use the name the harness reports; if it reports none, name the harness only.
+Use the readable name the harness reports, even one you do not recognise, never another model's; if it reports none, name
+the harness only.
 
 **Credit goes last.** The squash makes the description `main`'s commit message, and Git reads `Co-authored-by:` only
 in its last paragraph. So when other humans' commits are in the PR (`takeover`), end with a blank line and one

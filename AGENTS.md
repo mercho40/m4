@@ -324,7 +324,7 @@ Prefer these over recalling API surface from memory — several of these librari
 changed shape recently and the wrong-version answer is the common failure.
 
 - **Turborepo:** `turbo docs <query>` returns URLs pinned to the installed
-  version (v2-11-11.turborepo.dev). Append `.md` to fetch any of them as
+  version (v2-11-14.turborepo.dev). Append `.md` to fetch any of them as
   markdown. This is the defense against turbo 1.x `pipeline` syntax.
 - **Tailwind is v4, CSS-first.** Theme config lives in `@theme` inside
   `apps/web/src/routes/layout.css` (declared in `components.json`). Never create
