@@ -9,7 +9,7 @@ export default defineConfig({
 		// SvelteKit 3 takes its configuration here rather than in svelte.config.js.
 		// Options that aren't SvelteKit's own are forwarded to vite-plugin-svelte.
 		sveltekit({
-			// Deployed to Cloudflare Workers (wrangler.jsonc, which also places
+			// Deployed to Cloudflare Workers (cloudflare.config.ts, which also places
 			// it next to the API).
 			adapter: adapter(),
 			// The app's one stylesheet is small, so it goes inline in the HTML,

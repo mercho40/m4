@@ -5,5 +5,6 @@
     "sourceMap": true,
     "strict": true
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "vite.config.ts", "cloudflare.config.ts"],
+  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper", "include": ["src/**/*"] }]
 }

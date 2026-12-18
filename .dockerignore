@@ -14,7 +14,7 @@ node_modules
 **/node_modules
 apps/web/.svelte-kit
 apps/web/build
-apps/web/.wrangler
+apps/web/.cloudflare
 apps/back/server
 apps/back/server.map
 .turbo
@@ -25,7 +25,7 @@ apps/web/src
 apps/web/static
 apps/web/vite.config.ts
 apps/web/components.json
-apps/web/wrangler.jsonc
+apps/web/cloudflare.config.ts
 
 # Tests, lint and local tooling: the image needs only the workspaces'
 # package.json files (the Dockerfile copies those), never their contents.

@@ -152,7 +152,7 @@ jobs:
           .github/scripts/changed.sh migrations apps/back/migrations
           # apps/web depends on @repo/back for types only: no backend change
           # alters its build output.
-          .github/scripts/changed.sh web apps/web "${root[@]}" .github/workflows/deploy.yml .github/scripts/web-deploy-config.ts
+          .github/scripts/changed.sh web apps/web "${root[@]}" .github/workflows/deploy.yml
       - if: >-
           (steps.configured.outputs.api == 'true' && steps.changed.outputs.back == 'true')
           || (steps.configured.outputs.web == 'true' && steps.changed.outputs.web == 'true')
@@ -219,19 +219,19 @@ jobs:
           echo "API ${GITHUB_SHA::7} deployed. Roll back with the Rollback workflow (target: back)." >> "$GITHUB_STEP_SUMMARY"
 
       # Built with the variables CI's Test built with, so the build replays
-      # from Turborepo's remote cache. The Worker's runtime
-      # values go with the deploy itself: PUBLIC_SITE_URL as a var (a deploy
-      # drops vars it is not given, so nothing stale survives) and
-      # BETTER_AUTH_SECRET as a secret, from a file outside the checkout.
+      # from Turborepo's remote cache. The build holds the Worker's whole
+      # config (apps/web/cloudflare.config.ts): its domains and
+      # PUBLIC_SITE_URL. Only BETTER_AUTH_SECRET goes with the deploy itself,
+      # from a file outside the checkout. --force: main wins over an edit made
+      # in the dashboard or through the API, and over a gradual rollout in
+      # progress; any of them would otherwise stop the deploy in CI.
       - if: steps.configured.outputs.web == 'true' && steps.changed.outputs.web == 'true'
         name: Deploy the web app to Cloudflare Workers
         run: |
           set -euo pipefail
           bunx turbo run build --filter=@repo/web
-          bun .github/scripts/web-deploy-config.ts
           secrets="$RUNNER_TEMP/web-secrets.json"
           trap 'rm -f "$secrets"' EXIT
           jq -n '{BETTER_AUTH_SECRET: env.BETTER_AUTH_SECRET}' > "$secrets"
-          (cd apps/web && bunx wrangler deploy -c wrangler.deploy.json --message "$GITHUB_SHA" --tag "${GITHUB_SHA::7}" \
-            --var "PUBLIC_SITE_URL:$PUBLIC_SITE_URL" --secrets-file "$secrets")
+          (cd apps/web && bunx cf deploy --prebuilt --force --message "$GITHUB_SHA" --tag "${GITHUB_SHA::7}" --secrets-file "$secrets")
           echo "Web app ${GITHUB_SHA::7} deployed. Roll back with the Rollback workflow (target: web)." >> "$GITHUB_STEP_SUMMARY"

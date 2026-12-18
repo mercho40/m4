@@ -25,23 +25,22 @@ a PR. `AGENTS.md` holds the rules that follow from them; this file holds the why
   typescript-eslint nothing above 6.0; both apps must declare the same `typescript` so they share one `elysia` copy.
   TypeScript 7 runs beside it as `@typescript/native` for `svelte-check --tsgo`. Revisit when
   typescript-eslint's peer range allows 7.1.
-- **D-7. New dependency versions wait 3 days** (`minimumReleaseAge` in `bunfig.toml`), and no dependency runs install
-  scripts (`trustedDependencies: []`): a compromised release usually surfaces within that window.
+- **D-7. No dependency runs install scripts** (`trustedDependencies: []`). New versions install as soon as they are
+  published: the earlier 3-day wait was dropped on 2026-12-18 (owner's call), to stay on the latest releases.
 - **D-8. The web app runs on Cloudflare Workers, placed in São Paulo.** Same platform as Restoman's frontends, deployed
-  and rolled back with `wrangler` from GitHub Actions, with Previews on a custom domain for full-stack previews. The
+  and rolled back with `cf` from GitHub Actions, with Previews on a custom domain for full-stack previews. The
   placement hint (`aws:sa-east-1`) keeps its server-side calls next to the API; static files still come from the nearest
   edge. Replaces Vercel (`gru1`).
-- **D-9. The web app's per-deployment values live in repository variables, not in committed files.** m4 is a template: the web
-  app's build values and its domains are Actions variables, and Deploy writes the domains into a generated Wrangler
-  config, so a copy deploys without editing `apps/web` and the template itself can deploy without naming its own
-  domains in every copy. The API's `haloy.yaml` still holds placeholders to replace.
+- **D-9. The web app's per-deployment values live in repository variables, not in committed files.** m4 is a template:
+  the web app's build values and its domains are Actions variables, which `cloudflare.config.ts` reads while building, so
+  a copy deploys without editing `apps/web` and the template itself can deploy without naming its own domains in every
+  copy. The API's `haloy.yaml` still holds placeholders to replace.
+- **D-10. `cf` ships the web app, and Vite runs and builds it.** Cloudflare recommends `cf` over Wrangler, and
+  SvelteKit's adapter 10 reads only `cf`'s `cloudflare.config.ts`. `cf` does not support SvelteKit projects itself, so
+  it only deploys what `vite build` wrote (`--prebuilt`). It has no rollback command: the Rollback workflow deploys the
+  older version again.
 
 ## Open
 
-- When to move `@sveltejs/adapter-cloudflare` past 8.0.2, pinned exactly. From 8.0.3 it bundles the server's
-  dependencies in `vite dev`, where a signed-out `/account` then returns 500 instead of redirecting, and copies `.env`
-  over `.env.test` under Vitest. 9 moves the build output and deploys through a generated config in `.wrangler/`, and 10
-  replaces `wrangler.jsonc` with `cloudflare.config.ts`: either means reworking Deploy, previews,
-  `web-deploy-config.ts` and Turborepo's cached outputs, so it gets its own PR, straight to 10.
 - Whether to register `drizzle-kit mcp`. Not now: it adds nothing the CLI's `--output json` lacks, and it hands agents
   `push` and `fix_conflicts`, which write to a live database or delete migration folders.

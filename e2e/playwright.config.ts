@@ -4,7 +4,7 @@ import { API_ENV, API_URL, LOGS, ROOT, WEB_ENV, WEB_URL } from "./env.ts";
 
 // The whole stack, as close to production as a laptop gets: the API from its
 // source and the web app's production build (setup.ts) as a Worker, under
-// `wrangler dev` (workerd, the runtime production runs it on),
+// `vite preview` (workerd, the runtime production runs it on),
 // on ports of their own so a running `bun run dev` is never reused or
 // disturbed. `bun run e2e` from the repository root runs setup.ts first.
 
@@ -39,18 +39,11 @@ export default defineConfig({
 			timeout: 30_000,
 		},
 		{
-			// A Worker's environment is its vars and secrets, not the process's:
-			// WEB_ENV goes in as --var, and apps/web/.env (a developer's own
-			// values, which wrangler dev would otherwise load) is left out.
-			command: [
-				"bunx wrangler dev .svelte-kit/cloudflare/_worker.js",
-				`--port ${new URL(WEB_URL).port}`,
-				...Object.entries(WEB_ENV).map(([name, value]) => `--var ${name}:${value}`),
-				logTo("web"),
-			].join(" "),
+			// PUBLIC_SITE_URL is in the build (setup.ts).
+			command: `bunx vite preview --strictPort --port ${new URL(WEB_URL).port} ${logTo("web")}`,
 			cwd: `${ROOT}apps/web`,
 			url: WEB_URL,
-			env: { ...quiet, CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: "false", WRANGLER_SEND_METRICS: "false" },
+			env: { ...quiet, ...WEB_ENV },
 			reuseExistingServer: false,
 			gracefulShutdown: { signal: "SIGTERM", timeout: 5_000 },
 			timeout: 30_000,

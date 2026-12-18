@@ -257,7 +257,7 @@ jobs:
       # Built against this PR's API and uploaded as Worker Preview pr-<n>,
       # served on the preview-only custom domain app.<PREVIEW_DOMAIN>, where the
       # preview API's cookie reaches it. Deploy adds that domain to the Worker
-      # (.github/scripts/web-deploy-config.ts), so it exists only once a deploy
+      # (apps/web/cloudflare.config.ts), so it exists only once a deploy
       # from main has run with vars.PREVIEW_DOMAIN set. Its runtime values are its own, never
       # production's: Previews do not inherit the Worker's vars or secrets.
       - name: Build it and upload it as Preview pr-${{ github.event.pull_request.number }}
@@ -266,12 +266,13 @@ jobs:
           host="pr-$PR.app.$PREVIEW_DOMAIN"
           export PUBLIC_API_URL="https://pr-$PR.api.$PREVIEW_DOMAIN"
           export PUBLIC_SITE_URL="https://$host"
+          # Marks the build as a Preview's: `cf previews deploy` takes no other.
+          export CLOUDFLARE_PREVIEW_BUILD=true
           bunx turbo run build --filter=@repo/web
           secrets="$RUNNER_TEMP/web-secrets.json"
           trap 'rm -f "$secrets"' EXIT
           jq -n '{BETTER_AUTH_SECRET: env.PREVIEW_BETTER_AUTH_SECRET}' > "$secrets"
-          (cd apps/web && bunx wrangler preview --name "pr-$PR" --message "$GITHUB_SHA" --tag "${GITHUB_SHA::7}" \
-            --var "PUBLIC_SITE_URL:$PUBLIC_SITE_URL" --secrets-file "$secrets")
+          (cd apps/web && bunx cf previews deploy --prebuilt --preview-name "pr-$PR" --secrets-file "$secrets")
           # Right after the preview route's first deploy, its wildcard
           # certificate can take minutes to reach the edge.
           curl --retry 30 --retry-delay 10 --retry-all-errors -fsS -o /dev/null "https://$host/" ||

@@ -37,7 +37,7 @@ jobs:
       # A clean checkout: haloy reads .env files from the working directory, and
       # a laptop's could ship local values to production.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The repository's wrangler, for the web app's rollback.
+      # The repository's cf, for the web app's rollback.
       - if: inputs.target == 'web'
         uses: ./.github/actions/setup
 
@@ -83,8 +83,17 @@ jobs:
             echo "::notice::Nothing to roll back: the CLOUDFLARE_API_TOKEN secret is not set, so the web app was never deployed from here."
             exit 0
           fi
+          set -o pipefail
           if [ -z "$VERSION" ]; then
-            bunx wrangler deployments list
+            bunx cf workers deployments list --worker m4-web |
+              jq -r '[.. | objects | select(has("versions") and has("created_on"))][] |
+                "\(.created_on)  \([.versions[].version_id] | join(", "))  \(.annotations["workers/message"] // "")"'
             exit 0
           fi
-          bunx wrangler rollback "$VERSION" --message "Rollback by $GITHUB_ACTOR (run $GITHUB_RUN_ID)" --yes
+          # cf has no rollback command: a rollback is a deployment of an older
+          # version. Cloudflare refuses one whose secrets have changed since
+          # unless the checks are bypassed; that version's secrets are wanted.
+          bunx cf workers deployments create --worker m4-web --bypass-deployment-checks --body "$(
+            jq -cn --arg v "$VERSION" --arg m "Rollback by $GITHUB_ACTOR (run $GITHUB_RUN_ID)" \
+              '{strategy: "percentage", versions: [{version_id: $v, percentage: 100}], annotations: {"workers/message": $m}}'
+          )"

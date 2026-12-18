@@ -4,12 +4,6 @@
 # Bun upgrade cannot flip it to hoisted. AGENTS.md's single-`elysia`-copy rule
 # is stated in terms of this linker.
 linker = "isolated"
-# Supply-chain guard: only install versions published at least 3 days ago.
-# Existing lockfile entries are not re-checked. Exempt an urgent release with
-# `minimumReleaseAgeExcludes = ["name"]` (by package name: Bun refuses the
-# `name@version` form), which lets every version of it through, so take it
-# out once that release is 3 days old.
-minimumReleaseAge = 259200
 
 # `bun test` reads only the bunfig.toml in its working directory, so a run
 # from the repository root would otherwise skip apps/back's preload, which

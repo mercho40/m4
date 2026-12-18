@@ -7,9 +7,9 @@
     "#lib/*": "./src/lib/*"
   },
   "scripts": {
-    "dev": "bun --bun run vite dev --port 3001",
+    "dev": "vite dev --port 3001",
     "build": "vite build",
-    "preview": "wrangler dev .svelte-kit/cloudflare/_worker.js --port 4173",
+    "preview": "vite preview --port 4173",
     "prepare": "svelte-kit sync || echo ''",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --tsgo --watch",
     "check-types": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --tsgo",
@@ -22,10 +22,12 @@
     "@repo/eslint-config": "workspace:*",
     "@sveltejs/adapter-cloudflare": "catalog:",
     "@sveltejs/kit": "catalog:",
+    "@sveltejs/ts-content-mapper": "catalog:",
     "@sveltejs/vite-plugin-svelte": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@typescript/native": "catalog:",
     "bits-ui": "catalog:",
+    "cf": "catalog:",
     "clsx": "catalog:",
     "elysia": "catalog:",
     "eslint": "catalog:",
@@ -35,8 +37,7 @@
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "vitest": "catalog:",
-    "wrangler": "catalog:"
+    "vitest": "catalog:"
   },
   "dependencies": {
     "@elysiajs/eden": "catalog:",

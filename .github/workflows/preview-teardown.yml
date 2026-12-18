@@ -51,7 +51,7 @@ jobs:
             echo "::notice::Worker Previews are not configured; nothing to remove there."
             exit 0
           fi
-          bunx wrangler preview delete --name "pr-$PR" -y || echo "no Worker Preview pr-$PR (or already deleted)"
+          bunx cf previews delete "pr-$PR" --worker m4-web --force || echo "no Worker Preview pr-$PR (or already deleted)"
       - name: Stop the preview API and drop its images
         env:
           # haloy resolves every from.env value even to stop an app: every one
