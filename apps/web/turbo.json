@@ -2,6 +2,12 @@
   "$schema": "https://turborepo.dev/schema.json",
   "extends": ["//"],
   "tasks": {
+    "transit": {
+      "env": ["!PUBLIC_*"]
+    },
+    "test": {
+      "env": ["!PUBLIC_*"]
+    },
     "build": {
       "dependsOn": []
     }

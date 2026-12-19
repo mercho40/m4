@@ -4,6 +4,9 @@ description: >-
   install without lifecycle scripts, and Turborepo's remote cache when the job
   may use it. Run after actions/checkout.
 inputs:
+  save-cache:
+    description: Save the package cache from the main branch's cache workflow.
+    default: "false"
   turbo-team:
     description: >-
       The Vercel team whose Remote Cache Turborepo uses (vars.TURBO_TEAM).
@@ -15,13 +18,15 @@ runs:
     - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       with:
         bun-version-file: package.json
+        no-cache: true
     # drizzle-kit, Vite, Playwright and cf run under Node.
     - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: 24
-    # Saved once per lockfile: the install stays frozen, the cache only
-    # spares the downloads.
-    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+    # A PR's uploads cannot be reused by other PRs. All readers share
+    # main's package downloads and still install from the frozen lockfile.
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      id: packages
       with:
         path: ~/.bun/install/cache
         key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
@@ -33,6 +38,11 @@ runs:
       run: |
         bun install --frozen-lockfile --ignore-scripts
         grep -q '"lockfileVersion": 1' bun.lock || { echo "::error::bun.lock must stay at lockfileVersion 1"; exit 1; }
+    - if: inputs.save-cache == 'true' && steps.packages.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.bun/install/cache
+        key: ${{ steps.packages.outputs.cache-primary-key }}
     # Exchanges the job's GitHub OIDC token for a short-lived Turborepo token
     # (TURBO_TOKEN and TURBO_TEAM for later steps), allowed by the team's
     # "Turborepo CLI" OIDC policy for this repository in Vercel. Without it

@@ -29,24 +29,8 @@ env:
 jobs:
   test:
     name: Test
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
-    services:
-      # The user, password and port apps/back/test/env.ts defaults to, so the
-      # API tests find it with nothing set; they make databases of their own
-      # (m4_test_<worker>) next to this one.
-      postgres:
-        image: postgres:18
-        env:
-          POSTGRES_USER: m4
-          POSTGRES_PASSWORD: m4
-          POSTGRES_DB: m4
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U m4"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
     env:
       # For drizzle-kit and the smoke test, never the API tests, which assign
       # their own (apps/back/test/setup.ts).
@@ -61,16 +45,20 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: .github/scripts/compared-with.sh
-      # A throwaway database: no fsync, so the DROP DATABASEs the API tests
-      # run per worker cannot stall each other on the runner's disk.
-      - name: Postgres without durability
+      # Ubuntu 26.04 ships PostgreSQL 18. Only the disposable runner needs
+      # relaxed durability, and only the test role needs to create worker DBs.
+      - name: Start PostgreSQL 18
         if: steps.base.outputs.docs_only != 'true'
         run: |
-          docker exec ${{ job.services.postgres.id }} psql -U m4 -d m4 \
-            -c "alter system set fsync = off" \
-            -c "alter system set synchronous_commit = off" \
-            -c "alter system set full_page_writes = off" \
-            -c "select pg_reload_conf()"
+          sudo systemctl start postgresql@18-main
+          sudo -u postgres psql -v ON_ERROR_STOP=1 <<'SQL'
+          ALTER SYSTEM SET fsync = off;
+          ALTER SYSTEM SET synchronous_commit = off;
+          ALTER SYSTEM SET full_page_writes = off;
+          SELECT pg_reload_conf();
+          CREATE ROLE m4 LOGIN CREATEDB PASSWORD 'm4';
+          CREATE DATABASE m4 OWNER m4;
+          SQL
       - uses: ./.github/actions/setup
         if: steps.base.outputs.docs_only != 'true'
         with:
@@ -84,17 +72,9 @@ jobs:
       - name: Applied migrations are unchanged
         if: steps.base.outputs.docs_only != 'true'
         run: .github/scripts/migrations-unchanged.sh "${{ steps.base.outputs.base }}"
-      # The API tests run against the Postgres service, the web app's in
-      # Node, on apps/web/.env.test, which an exported PUBLIC_* would override:
-      # so the build values below are this step's alone. Tasks whose inputs a
-      # cached run already saw replay from the remote cache.
-      - name: Test
-        if: steps.base.outputs.docs_only != 'true'
-        run: bunx turbo run test
-      # Production's build values, as the Deploy job builds with them (the
-      # domains go into the Worker's built config); the template's
-      # placeholders until they are set.
-      - name: Lint, type-check and build
+      # Turbo runs the independent tasks together. The web test task
+      # excludes PUBLIC_* so these build values cannot override .env.test.
+      - name: Test, lint, type-check and build
         if: steps.base.outputs.docs_only != 'true'
         env:
           WORKER_NAME: ${{ vars.WORKER_NAME }}
@@ -103,7 +83,7 @@ jobs:
           PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL || 'https://app.example.com' }}
           WEB_DOMAIN: ${{ vars.WEB_DOMAIN }}
           PREVIEW_DOMAIN: ${{ vars.PREVIEW_DOMAIN }}
-        run: bunx turbo run lint check-types build
+        run: bunx turbo run test lint check-types build
 
       - name: Migration folders are consistent
         if: steps.base.outputs.docs_only != 'true'

@@ -36,7 +36,17 @@ jobs:
       pull-requests: read
     outputs:
       tested: ${{ steps.tested.outputs.tested }}
+      configured: ${{ steps.targets.outputs.configured }}
     steps:
+      - name: Check for deployment targets
+        id: targets
+        env:
+          CONFIGURED: ${{ secrets.HALOY_API_TOKEN != '' || secrets.CLOUDFLARE_API_TOKEN != '' }}
+        run: |
+          echo "configured=$CONFIGURED" >> "$GITHUB_OUTPUT"
+          if [ "$CONFIGURED" = false ]; then
+            echo "::notice::No Haloy or Cloudflare token set. Skipping deployment (docs/operations.md)."
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: .github/scripts
@@ -61,6 +71,7 @@ jobs:
     needs: [tested, test]
     if: >-
       !cancelled() && github.ref == 'refs/heads/main'
+      && needs.tested.outputs.configured != 'false'
       && (needs.tested.outputs.tested == 'true' || needs.test.result == 'success')
     runs-on: ubuntu-24.04
     timeout-minutes: 30

@@ -71,7 +71,10 @@ its tree is exactly the one the PR's `Test` passed on (`.github/scripts/tested.s
 
 `gh label create preview --color 0E8A16 --description "Deploy a full-stack preview"`
 
-### Turborepo's remote cache
+### CI caches
+
+PRs restore Bun packages from `main`. If GitHub evicts the cache, run **Cache dependencies** on `main` to
+refresh it before the next lockfile change. A cache miss only adds download time.
 
 Set `TURBO_TEAM`, then let this repository's GitHub OIDC tokens use the team's Remote Cache (the "Turborepo CLI" OIDC
 policy in the Vercel team's settings; `vercel/setup-turborepo-remote-cache-action` documents it). Without it Turborepo
