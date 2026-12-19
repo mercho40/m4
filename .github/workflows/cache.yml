@@ -1,0 +1,23 @@
+name: Cache dependencies
+
+# Keep cache writes off the PR and deployment paths, even on a copy of
+# the template that has no deployment configured.
+on:
+  push:
+    branches: [main]
+    paths: [bun.lock, .github/actions/setup/action.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cache:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          save-cache: "true"
