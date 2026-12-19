@@ -34,8 +34,7 @@ dist
 /apps/back/server
 /apps/back/server-aot
 /apps/back/server.map
-# svelte-check --tsgo writes its Svelte-to-TS output here where a package has
-# no .svelte-kit
+# Svelte Check cache outside .svelte-kit or node_modules
 .svelte-check
 
 
