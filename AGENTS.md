@@ -93,7 +93,9 @@ Server loads should pass `event.fetch`: `handleFetch` in `hooks.server.ts` attac
 
 `apps/web` depends on `@repo/back` (`workspace:*`) so Turborepo can see the edge and invalidate the web type-check when the backend contract changes. That edge is for types only: `apps/web/turbo.json` clears the `^build` dependency the root config gives `build`, so building the web app does not compile the backend's binary first. If the web app ever depends on a library package that needs building, list it there.
 
-**Both apps must resolve the same `elysia` copy**, or `treaty<App>` fails with "does not satisfy the constraint 'Elysia<…>'". Bun's isolated installer gives a package a separate copy for each distinct set of resolved peers, and `elysia` has `typescript` and `@types/bun` as optional peers. So both apps declare the same `typescript` (`~6.0.3`), and `apps/back` uses `bun-types` rather than `@types/bun`, which the web app does not have. The catalog gives both the same ranges; confirm with `readlink apps/*/node_modules/elysia` after changing either app's dev dependencies. CI's `.github/scripts/single-copies.sh` checks it (and `typescript`, `better-auth`) on every PR. The web app's extra `@typescript/native` (TypeScript 7 under an alias) is what `svelte-check --tsgo` requires, with `@sveltejs/ts-content-mapper` (in `apps/web/tsconfig.json`) to read `.svelte` files; it is not a peer of anything.
+**Both apps must resolve the same `elysia` copy**, or `treaty<App>` fails with "does not satisfy the constraint 'Elysia<…>'". Bun's isolated installer gives a package a separate copy for each distinct set of resolved peers, and `elysia` has `typescript` and `@types/bun` as optional peers. Both apps declare `typescript` from the catalog, and `apps/back` uses `bun-types` because the web app does not have `@types/bun`. Run `.github/scripts/single-copies.sh` after changing either app's dependencies to catch a split.
+
+Svelte Check detects TypeScript 7.1 automatically. Keep `@sveltejs/ts-content-mapper` in `apps/web/tsconfig.json` so the compiler can read `.svelte` files.
 
 ### Authentication Flow
 

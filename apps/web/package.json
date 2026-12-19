@@ -11,8 +11,8 @@
     "build": "vite build",
     "preview": "vite preview --port 4173",
     "prepare": "svelte-kit sync || echo ''",
-    "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --tsgo --watch",
-    "check-types": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --tsgo",
+    "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+    "check-types": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "lint": "bun lint",
     "test": "vitest run",
     "test:watch": "vitest"
@@ -25,7 +25,6 @@
     "@sveltejs/ts-content-mapper": "catalog:",
     "@sveltejs/vite-plugin-svelte": "catalog:",
     "@tailwindcss/vite": "catalog:",
-    "@typescript/native": "catalog:",
     "bits-ui": "catalog:",
     "cf": "catalog:",
     "clsx": "catalog:",

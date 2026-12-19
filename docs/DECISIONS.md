@@ -22,10 +22,9 @@ a PR. `AGENTS.md` holds the rules that follow from them; this file holds the why
   is what makes rolling the API back safe.
 - **D-5. One implementer and one review per PR.** The review is `review-loop` (a fresh independent reviewer, at most three
   rounds), or a `council` when the user asks for one. PR checks require its line in the description.
-- **D-6. TypeScript stays on 6 for now.** svelte-check and SvelteKit accept TypeScript 7 only from 7.1, and
-  typescript-eslint nothing above 6.0; both apps must declare the same `typescript` so they share one `elysia` copy.
-  TypeScript 7 runs beside it as `@typescript/native` for `svelte-check --tsgo`. Revisit when
-  typescript-eslint's peer range allows 7.1.
+- **D-6. Both apps and Playwright use TypeScript 7.1.** Svelte Check detects it automatically, so the editor and
+  the command line can use the same compiler without an alias. Bun's isolated linker gives
+  `typescript-eslint` its own compatible TypeScript 6. Avoid a global override that would force it onto 7.
 - **D-7. No dependency runs install scripts** (`trustedDependencies: []`). New versions install as soon as they are
   published: the earlier 3-day wait was dropped on 2026-12-18 (owner's call), to stay on the latest releases.
 - **D-8. The web app runs on Cloudflare Workers.** Set `WORKER_REGION` near the API if cross-region
