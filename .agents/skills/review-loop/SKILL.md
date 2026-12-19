@@ -46,8 +46,8 @@ The reviewer has no history. Send:
 Review only. Do not edit, commit, push, comment on PRs, or start subagents.
 Repo: <abs path> Base: <sha> Intent: <intent> Out of scope: <scope> Checks: <results>
 See: git diff <base> [-- <paths>]; git status --short (read untracked files).
-Read AGENTS.md and the surrounding code. Find bugs, broken callers, a mismatch with the intent, and broken rules
-from AGENTS.md (authentication and sessions, cookies across the two origins, migrations, env vars, the Eden contract).
+Read AGENTS.md and the surrounding code. Check the current project's rules and decisions relevant to
+the change. Find bugs, broken callers and mismatches with the intent.
 Skip style unless it hides a bug. Hold to the smallest change: flag code, guards or low-value tests the intent does not
 need. Ask for a test only if you name the realistic regression and why the existing checks miss it.
 Other paths, rare cases, small performance costs and extra compatibility are nits.
@@ -82,9 +82,10 @@ the last round. Ask it to mark each old id `resolved` or `still open: <reason>`.
 - **Stuck:** an item still disputed after two replies, or the budget is spent. Show both sides in two or three lines
   each; the user decides. The budget ending is not approval.
 
-Put the review result on its own line in the PR description so PR checks can find it.
+Put the actual round count and verdict (`approved` or `stuck`) on their own line in the PR description
+so PR checks can find it. Include any open items below it.
 
-`Reviewed with review-loop: <N> rounds. Verdict: approved` (or `stuck`, with the open items)
+`Reviewed with review-loop: <N> rounds. Verdict: <verdict>`
 
 A PR that skips the review says why instead: `Not reviewed: <why>`.
 

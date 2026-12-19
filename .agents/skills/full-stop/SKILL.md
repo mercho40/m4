@@ -1,6 +1,6 @@
 ---
 name: full-stop
-description: Take a task end to end to a PR that is ready to merge, then stop without merging. Use when the user says "full stop", even as a closing "Full stop." that reads like emphasis.
+description: Prepare a PR for the user to merge. Use when the user requests a full stop or explicitly asks to stop at a ready PR.
 ---
 
 # Full stop
@@ -17,7 +17,7 @@ Never merge, enable auto-merge, push to `main`, bypass branch protection, or hav
 
 ## Pushback
 
-If the user disagrees with the open PR, questions it or asks for changes, first make it a draft
+If the user asks for changes that make the open PR unready, first make it a draft
 (`gh pr ready --undo <n>`), so nobody merges it meanwhile. If it is already merged or closed, say so and stop. Once the
 change is pushed and the question settled, `gh pr ready <n>` and go through the gate again. Left unresolved, it stays a
 draft, and the report says so.
@@ -25,7 +25,7 @@ draft, and the report says so.
 ## Hand over at the gate
 
 When full-send's gate passes, fetch and check the live PR once more: open, not a draft, its head the commit you
-checked, up to date with `main`. If someone else merged it, say so instead.
+checked, up to date with its target. If someone else merged it, say so instead.
 
 In T3 Code, `unwatch_pull_request` first. Report:
 

@@ -1,6 +1,10 @@
 ## What and why
 
-<!-- Open with the problem, then how this fixes it (the file-pr skill). This becomes the squash commit's body on main. -->
+<!-- Who is affected, what goes wrong, and how does this change help? -->
+
+## Verification
+
+<!-- Describe what you checked, the results and any gaps. Include screenshots for visual changes. -->
 
 ## Database
 
@@ -11,6 +15,10 @@
 ## Checks
 
 - [ ] Title is a Conventional Commit, e.g. `feat(web): add the settings page`
-- [ ] Needs a preview? Add the `preview` label (at most 2 open at once)
-- [ ] A line of its own: `Reviewed with review-loop: …` or `Reviewed with council: …` (the skill writes it), or
-      `Not reviewed: <why>`
+- [ ] If a preview is needed and configured, add the `preview` label
+
+<!-- Add one line below using the actual review result. If neither skill ran, give the reason.
+     Reviewed with review-loop: <result>
+     Reviewed with council: <result>
+     Not reviewed: <reason>
+-->

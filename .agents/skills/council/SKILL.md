@@ -1,15 +1,14 @@
 ---
 name: council
-description: Ask three independent reviewers, alone and in parallel, to settle a decision or to review a change, plan or design, and loop on their findings. Use when the user says "council" or asks for several independent opinions, and when you face a big call you would otherwise put to the owner (a product or architecture choice), to bring them a recommendation. Never as a PR's routine review.
+description: Gather independent opinions on a decision, change, plan or design. Use when the user requests a council or multiple reviewers. A council replaces routine PR review only when requested.
 ---
 
 # Council
 
-Adapted from tstack's `council` (MIT, see `../tstack-LICENSE`). Three members who did not do the work, and do not see
-each other's answers, give one answer each. You weigh them against the code.
+Adapted from tstack's `council` (MIT, see `../tstack-LICENSE`). Members work independently and do
+not see one another's answers. Check each answer against the project.
 
-Not for every PR: a PR's one review is `review-loop` unless the user asks for a council. A design pass is
-`design-review`, the council's screenshot form.
+Use `review-loop` for routine PRs and `design-review` for screenshot reviews.
 
 ## Members
 
@@ -23,8 +22,8 @@ while they run. A member that does not answer, or answers out of format, gives `
 ## The brief
 
 The same brief to each, standalone (they have no history): the repository's path, the question or the change (its base
-and diff command), the intent and what is out of scope, the facts and constraints that bind the answer (AGENTS.md
-rules, the owner's calls), and the reply format below. Never a target, your preference, or another member's answer.
+and diff command), the intent and what is out of scope, the current project rules and decisions relevant to
+this question, and the reply format below. Never a target, your preference, or another member's answer.
 
 ## Decide
 
@@ -36,25 +35,20 @@ WHY: <the reasons, citing files or rules>
 RISKS: <what could go wrong with it>
 ```
 
-The majority wins. With no majority, or when every member rejects every option, the user decides: show the options and
-each member's reasoning in two or three lines. A call that belongs to the owner (a product decision, or an architecture
-choice the template commits every project to) the majority only recommends, unless the owner asked the council to
-settle it: put it to them through the harness or the PR’s **Decisions**, and `full-send` never merges on it. Check each
-answer's facts against the code before you count it; one that rests on a false fact does not count. Ask again only
-when a new fact changes the question.
+Check each answer against the code before counting it. Exclude answers based on false facts. Report the
+majority choice and each member's reasoning. Without a majority the user decides. For a product or
+architecture choice the vote is a recommendation unless the user explicitly delegated that decision.
+Keep unresolved questions with the user or in the PR. `full-send` must wait for an answer before merging.
 
 ## Review
 
 For a change, a plan or a design doc. Before it starts, fix what you already know is wrong and run the checks that
 cover it (AGENTS.md); do not hand the council known bugs.
 
-Each member scores it out of 10 and lists findings, with the same severities and format as `review-loop`'s brief
-(`blocker`, `should`, `nit`, with a file, a line and a fix). Tell them to flag low-value tests, and not to take points
-off for a missing permanent test on a narrow fix that comes with proof. As each answer arrives, check its findings
-against the code
-and decide while the others run; once all have answered, fix what you agree with in the smallest way and decline the
-rest with evidence. Then a new round with fresh members, the ledger of fixed and declined findings, and what changed
-since.
+Each member scores the proposal out of 10 and lists findings using the severities and format in
+`review-loop`. Ask for tests only when they cover a realistic regression. Check findings against the code.
+Once everyone has answered, fix the issues you agree with and explain any you decline. Give fresh members
+the outcomes and the changes since the previous round.
 
 Stop when every member scores 9 or more with no `blocker` or `should` open, or early when a round returns only nits
 (verdict `approved` either way). After 3 rounds (more only when the user asks) the verdict is `stuck`: show the open
@@ -63,16 +57,12 @@ and ask the user before going on if the change has grown meaningfully.
 
 ## The PR
 
-On a PR, the council replaces `review-loop`. Put the review result on its own line in the description
-so PR checks can find it. Follow it with the scores.
+On a PR, the council replaces `review-loop`. Fill in the actual counts and verdict (`approved` or `stuck`)
+on a line of its own in the description so PR checks can find it.
 
-```markdown
-Reviewed with council: 2 rounds with 3 reviewers. Verdict: approved
+`Reviewed with council: <rounds> rounds with <members> reviewers. Verdict: <verdict>`
 
-| Member | Round 1 | Round 2 |
-| --- | --- | --- |
-| Reviewer 1 | 7/10 | 9/10 |
-```
+Follow it with this review's scores, one row per member and one column per round. Mark missing answers.
 
 For a decision, the description gets the question, the choice and the vote. Edit the description; do not post a
 comment. Without a PR, the same goes in your reply.

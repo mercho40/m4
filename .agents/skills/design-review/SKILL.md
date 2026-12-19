@@ -1,96 +1,56 @@
 ---
 name: design-review
-description: Run a design pass on m4's pages. Reviewers score fresh screenshots against reference apps the user picks, out of 10 per category, and you fix and recapture until 9 everywhere or 5 rounds. Use when the user says "design review" or asks for a UI or design pass.
+description: Review the current app’s UI from fresh screenshots. Use for a requested design review or design pass, including comparisons with reference apps the user chooses.
 ---
 
 # Design review
 
 Adapted from tstack's `council` (MIT, see `../tstack-LICENSE`) and the brief in pingdotgg/t3code#25968.
 
-Only for a **design pass**: a PR whose purpose is how screens look or read. Every other PR keeps `review-loop`. A design
-pass still gets its `review-loop` for the code, once the design rounds are done.
+## Start fresh
 
-## Reviewers
+Create a unique temporary directory outside the checkout for this pass. Keep screenshots, filled briefs,
+decisions and scores there. Leave this skill and [brief.md](brief.md) unchanged.
 
-Use the reviewers requested by the user or select one reviewer as in [review-loop](../review-loop/SKILL.md).
-Reviewers must be able to inspect the screenshots.
+- Identify who uses the app, what they need to do and which screens the user wants reviewed. Trace that
+  flow in the current app. Pick the relevant states, including errors and the way back where applicable.
+- Take constraints from the current request and documented project rules. An existing design choice alone
+  doesn't make it a requirement. Keep any decisions the user makes during this pass in the working brief.
+- Ask which reference apps to use if the user hasn't said. If they want a standalone review, omit the
+  comparison. Otherwise capture comparable public screens at the same sizes in `references/<app>/`.
+  Note sources and missing steps. Keep third-party screenshots out of git.
 
-Run each reviewer three times a round, in parallel where supported, and take the median of each category: one run moves by about half
-a point on the same screenshots, more than most fixes do. Each run is fresh: no history, no earlier scores. A reviewer that does not answer, or answers without the JSON block, gives `no score`; never invent one.
+## Each round
 
-## The pack
+1. **Capture.** Use the startup steps in [test-app](../test-app/SKILL.md). Capture the agreed scenes on phone
+   (390×844 at 2×) and desktop (1440×900) in `round-<n>/{phone,desktop}/`. Use the same scene names and
+   sizes each round. Include the bottom of long pages with a second shot ending in `-end`. Round 1 captures
+   the starting point before edits.
+2. **Brief.** Fill a fresh copy of [brief.md](brief.md) with the audience and task, applicable constraints
+   (or none), the current screenshot directory, a scene list mapping files to states and the reference
+   directories and files (or none). Give reviewers only the filled brief and those images. Keep earlier
+   scores, changes, the target and the stop rule private.
+3. **Score.** Use the reviewers the user names or select one as in [review-loop](../review-loop/SKILL.md).
+   Each must be able to inspect the images. Run each reviewer three times independently with fresh context,
+   in parallel where supported. Wait for all runs before editing. Save each JSON reply as
+   `round-<n>-<reviewer>-<run>.json`. Take the median per reviewer, category and device for each app.
+   Report missing or invalid replies and unsupported categories as unscored. Never claim the target on
+   incomplete app scores.
+4. **Stop** after the first round for a review-only request. For a design pass with edits, stop when every
+   reviewer gives the app a median of at least 9 in every category on both devices, or after five rounds
+   unless the user asks for more. Leave the last scored version intact.
+5. **Improve.** Prioritize findings supported by the screenshots and the task. Keep fixes to presentation
+   and copy unless the user requested broader changes. Explain declined suggestions. Measure contrast for
+   changed colours (4.5:1 for text, 3:1 for large text and controls). Check the result in the browser and
+   run `bun run check`. Run the Svelte MCP's `svelte-autofixer` on each changed component until clean.
+   Recapture and score the revised screens.
 
-Everything lives outside git, under the system temporary directory in `m4-design-review/<branch>/`.
+## Report
 
-- **Ours.** With the app running (`test-m4`), capture each scene with the harness's browser at phone (390×844, 2×) and
-  desktop (1440×900), into `round-<n>/{phone,desktop}/`. Scenes: `01-home` (`/`, signed out), `02-login`,
-  `03-signup`, `04-signup-error` (passwords that do not match), `05-account` (signed in as a fresh user),
-  `06-not-found` (any missing path). A long page gets a second shot scrolled to the bottom, `-end`.
-- **References.** The user picks the reference apps for each pass; ask them if they did not. Capture
-  their public pages at the same steps and sizes into `references/<app>/`, with a README saying where each came from
-  and which steps were out of reach. Third-party screenshots never go in git.
+Report only this pass's results. For each reviewer show one row per category and device, one column per
+round. Compare against the strongest available reference per category and device. Explain what changed,
+what remains unresolved and why you stopped.
 
-## A round
-
-A round is capture, score, fix. Round 1 scores the branch before any change: its pack is the "before".
-
-1. **Capture** the pack on the branch as it is.
-2. **Brief.** Fill [brief.md](brief.md): the pack's folder, the references' folder and apps, and the files in each. The
-   brief is blind: never give a target score, earlier scores, the stop rule, or what you changed. Same categories
-   every round, so scores compare.
-3. **Score.** Send the brief to each reviewer. Save each reply's JSON block beside the pack, as
-   `round-<n>-<reviewer>-<run>.json`. Reviewers score the references by the same categories, so each category's median
-   can be set against the best reference's: the aim is to lead every one of them. **Stop here** when every reviewer's
-   median is at least 9 in every category on every device, or when this is round 5 (later only when the user asks):
-   make no fix after the last score, so the PR's screenshots and scores match its code.
-4. **Fix.** Read the fixes against the calls below and the code. Make the ones you agree with, the biggest gain first,
-   within scope. Decline the rest in a line each (the PR lists them). Do not edit while a reviewer is still reading
-   the pack.
-5. **Check.** `bun run check` for what you touched, and the Svelte MCP's `svelte-autofixer` on every changed component
-   until it reports nothing. Look at what changed in a browser. Then the next round, from step 1.
-
-Past 9 each half point costs more rounds than everything before it. Once stopped, the owner decides on the preview.
-
-## Fixed: the owner's calls
-
-The brief names these. A reviewer may criticise them; you do not change them.
-
-- shadcn-svelte components from `src/lib/components/ui/`, never restyled at the call site. A fix may choose another
-  registry component, variant or size; adding one follows the `shadcn-svelte` skill.
-- One dark theme: no light palette and no theme switcher. Colours come from the theme in `src/routes/layout.css`.
-- `/` ships no JavaScript; sign-in and sign-up need it.
-- English copy.
-
-Fixes stay within layout, hierarchy, density, colour, copy, and which registry component a screen uses. No new
-features, API changes or new data. Fight scope: a round that asks for a new screen gets a follow-up, not a fix.
-
-**Drastic changes are welcome.** Within those limits, rework a page's whole layout, move things between pages or drop
-what does not earn its place, when that scores better than polishing what is there. The brief asks reviewers for the
-same.
-
-## Watch for
-
-- **Grey drift.** Reviewers' taste leans neutral, and the stock theme already is. Colour stays where it means
-  something: the main action, errors, focus.
-- **Contrast, measured.** For any colour you change, compute the contrast ratio of text on its background (4.5:1 for
-  text, 3:1 for large text and controls) from the `oklch` values in `layout.css`; do not judge it by eye.
-- **Scores are noisy**, and a reviewer swings on taste from round to round. Trust what several rounds ask for, not one
-  round's. Once a call is made, add it to the brief's "Fixed" list: the reviewer then stops relitigating it.
-
-## The PR
-
-Use the preview guidance in `file-pr`. Include one score table per reviewer in the PR description,
-with a row per category and device and a column per round. Explain any declined fixes.
-
-```markdown
-## Design review
-
-Reviewer 1 · 3 rounds · References from <apps>
-
-| Category | Device | Round 1 | Round 2 | Round 3 |
-| --- | --- | --- | --- | --- |
-| Hierarchy | Phone | 7 | 8 | 9 |
-```
-
-Attach before-and-after screenshots of the scenes that changed (round 1's pack against the last round's) to the PR.
-Edit the description each round; do not post comments for it.
+For a design PR, run the code review per `AGENTS.md` and follow [file-pr](../file-pr/SKILL.md) for preview
+and attachments. Include the results and the first and last screenshots of changed scenes in the description.
+Update the description without posting round-by-round comments. Leave the merge decision to the owner.
