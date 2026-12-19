@@ -51,9 +51,7 @@ Then, each only when it applies:
 - **The review's line**, at the start of a line: `Reviewed with review-loop: …` or `Reviewed with council: …`, or
   `Not reviewed: <why>`. PR checks refuse a description without one.
 
-Then the model and harness that made it, subagents that wrote part of it included: `Made with <model> in <harness>.`
-Use the readable name the harness reports, even one you do not recognise, never another model's; if it reports none, name
-the harness only.
+Name the harness used for the work with `Made with <harness>.`
 
 **Credit goes last.** The squash makes the description `main`'s commit message, and Git reads `Co-authored-by:` only
 in its last paragraph. So when other humans' commits are in the PR (`takeover`), end with a blank line and one
@@ -70,6 +68,6 @@ you file: tokens, `.env` values, users' emails from a database, production data.
 - For a visible change, use `preview` when configured. Otherwise include local proof and mention the missing preview.
 - In T3 Code, link the PR to the thread.
 - No follow-up comment unless the user asked for one. A comment you post for the user opens with
-  `> [!NOTE]` / `> 🤖 **<model> responding on behalf of <user>**`, then the conclusion and its evidence.
+  `> [!NOTE]` / `> 🤖 **Responding on behalf of <user>**`, then the conclusion and its evidence.
 
 Report the PR's link, its head commit, and its labels.

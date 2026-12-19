@@ -63,15 +63,15 @@ and ask the user before going on if the change has grown meaningfully.
 
 ## The PR
 
-When the work is a PR, the council is its review: no `review-loop` as well. Put the `Reviewed with council:` line
-before the model line of the description, at the start of a line (PR checks look for it), then the table:
+On a PR, the council replaces `review-loop`. Put the review result on its own line in the description
+so PR checks can find it. Follow it with the scores.
 
 ```markdown
-Reviewed with council: 2 rounds with 3 × <model>. Verdict: approved
+Reviewed with council: 2 rounds with 3 reviewers. Verdict: approved
 
 | Member | Round 1 | Round 2 |
 | --- | --- | --- |
-| <model> (1) | 7/10 | 9/10 |
+| Reviewer 1 | 7/10 | 9/10 |
 ```
 
 For a decision, the description gets the question, the choice and the vote. Edit the description; do not post a

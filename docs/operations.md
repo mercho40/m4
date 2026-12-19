@@ -33,7 +33,7 @@ some but not all of its values fails the Deploy job rather than ship half-config
 | `NEON_ROLE`, `NEON_DATABASE` | variable | pr | The role and database in `DATABASE_URL`; default `neondb_owner` and `neondb`. |
 | `PREVIEW_NEON_PROJECT_ID` | variable | pr, preview-* | Separate Neon project for previews only. |
 | `PREVIEW_NEON_API_KEY` | secret | pr, preview-* | Key for the preview project. |
-| `PREVIEW_NEON_PARENT_BRANCH` | variable | pr | Empty or synthetic parent branch. Defaults to `main`. |
+| `PREVIEW_NEON_PARENT_BRANCH` | variable | pr | Optional branch name or ID. New previews use the preview project's default branch when unset. |
 | `PREVIEW_NEON_ROLE`, `PREVIEW_NEON_DATABASE` | variable | pr | Defaults to `neondb_owner` and `neondb`. |
 | `PREVIEW_DOMAIN` | variable | ci, deploy, pr, preview-* | The previews' parent domain (see Previews). Requires Haloy, Cloudflare and the preview settings. |
 | `PREVIEW_BETTER_AUTH_SECRET` | secret | pr | Previews' own secret, never production's. |
@@ -43,7 +43,7 @@ some but not all of its values fails the Deploy job rather than ship half-config
 ### Before the first deploy
 
 1. Give each copy a unique `WORKER_NAME` and set the API's `name` and `image.repository` in `apps/back/haloy.yaml`
-   to a unique lowercase slug (letters, digits and hyphens). Changing names later targets different resources.
+   to a unique unquoted lowercase slug (letters, digits and hyphens). Changing names later targets different resources.
    The preview config takes the server and app name from that same file. In `haloy.yaml`,
    replace every `example.com` (`server`, the domain, `BETTER_AUTH_URL`, `WEB_URL`,
    `COOKIE_DOMAIN`); Deploy refuses to ship the placeholder. Sign-in needs both apps on subdomains of one parent domain,

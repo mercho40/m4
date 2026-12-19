@@ -14,10 +14,8 @@ fix at a time.
 
 ## Reviewer
 
-Start one fresh read-only subagent with the harness's supported delegation tool. Use the model the
-user requests. Otherwise prefer Claude Opus at high effort when available, or use the harness's default
-reviewer. In T3 Code use native delegation for the current provider and `delegate_task` for another provider.
-If a requested model is unavailable, say so and ask before substituting. Without delegation, record
+Start one fresh read-only subagent using the harness defaults unless the user specifies a reviewer.
+If a requested reviewer is unavailable, say so and ask before substituting. Without delegation, record
 `Not reviewed: no independent reviewer available` and leave the merge to a human.
 
 The reviewer never edits, commits, pushes, comments on PRs or starts subagents. Do not edit the files under review
@@ -84,12 +82,11 @@ the last round. Ask it to mark each old id `resolved` or `still open: <reason>`.
 - **Stuck:** an item still disputed after two replies, or the budget is spent. Show both sides in two or three lines
   each; the user decides. The budget ending is not approval.
 
-Put this line in the PR's description, at the start of a line above the model line (PR checks look for it), now if the
-PR exists or else when you file it:
+Put the review result on its own line in the PR description so PR checks can find it.
 
-`Reviewed with review-loop: <N> rounds with <model>. Verdict: approved` (or `stuck`, with the open items)
+`Reviewed with review-loop: <N> rounds. Verdict: approved` (or `stuck`, with the open items)
 
 A PR that skips the review says why instead: `Not reviewed: <why>`.
 
-Report the rounds, the model, what the review changed, the diff size before and after, and each fixed or declined
+Report the rounds, what the review changed, the diff size before and after, and each fixed or declined
 finding with its reason.

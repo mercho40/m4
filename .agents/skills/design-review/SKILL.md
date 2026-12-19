@@ -12,7 +12,7 @@ pass still gets its `review-loop` for the code, once the design rounds are done.
 
 ## Reviewers
 
-Use the models requested by the user or select one reviewer as in [review-loop](../review-loop/SKILL.md).
+Use the reviewers requested by the user or select one reviewer as in [review-loop](../review-loop/SKILL.md).
 Reviewers must be able to inspect the screenshots.
 
 Run each reviewer three times a round, in parallel where supported, and take the median of each category: one run moves by about half
@@ -79,13 +79,13 @@ same.
 
 ## The PR
 
-Use the preview guidance in `file-pr`. Before the model line of its description, add the scores, one table per reviewer, a row per
-category and device and a column per round, then the fixes declined and why:
+Use the preview guidance in `file-pr`. Include one score table per reviewer in the PR description,
+with a row per category and device and a column per round. Explain any declined fixes.
 
 ```markdown
 ## Design review
 
-Rounds: 3. Reviewer: <model>. References: <apps>.
+Reviewer 1 · 3 rounds · References from <apps>
 
 | Category | Device | Round 1 | Round 2 | Round 3 |
 | --- | --- | --- | --- | --- |

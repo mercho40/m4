@@ -179,7 +179,7 @@ jobs:
     env:
       NEON_API_KEY: ${{ secrets.PREVIEW_NEON_API_KEY }}
       NEON_PROJECT_ID: ${{ vars.PREVIEW_NEON_PROJECT_ID }}
-      NEON_PARENT: ${{ vars.PREVIEW_NEON_PARENT_BRANCH || 'main' }}
+      NEON_PARENT: ${{ vars.PREVIEW_NEON_PARENT_BRANCH }}
       NEON_ROLE: ${{ vars.PREVIEW_NEON_ROLE || 'neondb_owner' }}
       NEON_DATABASE: ${{ vars.PREVIEW_NEON_DATABASE || 'neondb' }}
       NEON_BRANCH: preview/pr-${{ github.event.pull_request.number }}
@@ -190,13 +190,6 @@ jobs:
       - run: |
           npm install --global --ignore-scripts neon@9.22.2
           npm install --global haloy@0.1.0-beta.77
-      - name: Neon branch (created or reset from the preview parent; expires in 7 days)
-        run: .github/scripts/neon-branch.sh "$NEON_BRANCH" 7
-      - name: Masked, direct DATABASE_URL
-        run: .github/scripts/neon-url.sh "$NEON_BRANCH"
-      - name: Migrate
-        working-directory: apps/back
-        run: bunx drizzle-kit migrate
       - name: Render and check the Haloy config
         run: |
           set -euo pipefail
@@ -216,7 +209,15 @@ jobs:
             { echo "::error::the rendered BETTER_AUTH_URL is not this PR's API: $(value BETTER_AUTH_URL)"; exit 1; }
           [ "$(value COOKIE_DOMAIN)" = "$PREVIEW_DOMAIN" ] ||
             { echo "::error::the rendered COOKIE_DOMAIN is not the preview domain: $(value COOKIE_DOMAIN)"; exit 1; }
-          PREVIEW_DATABASE_URL="$DATABASE_URL" haloy validate-config -c apps/back/haloy.pr.yaml
+          # Validate before provisioning a database. Haloy requires a value for every from.env.
+          PREVIEW_DATABASE_URL=unused haloy validate-config -c apps/back/haloy.pr.yaml
+      - name: Neon branch (created or reset from the preview parent; expires in 7 days)
+        run: .github/scripts/neon-branch.sh "$NEON_BRANCH" 7
+      - name: Masked, direct DATABASE_URL
+        run: .github/scripts/neon-url.sh "$NEON_BRANCH"
+      - name: Migrate
+        working-directory: apps/back
+        run: bunx drizzle-kit migrate
       - name: Register the haloy server
         env:
           HALOY_TOKEN: ${{ secrets.HALOY_API_TOKEN }}

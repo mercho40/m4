@@ -18,6 +18,9 @@ Both are tracked, so a fresh clone gets the skills and the symlink together.
 
 Keep the Svelte and shadcn-svelte MIT notices in [svelte-LICENSE](svelte-LICENSE) and
 [shadcn-svelte-LICENSE](shadcn-svelte-LICENSE). Refresh notices alongside upstream copies.
+`drizzle-kit` declares MIT in its package metadata and ships no separate license file.
+The pinned `elysiajs/skills` revision contains no license file. M4's MIT license covers its own work.
+
 In this workspace, follow the [project conventions](../../AGENTS.md#ui-components) when applying generic
 examples. In particular, translate `$lib/components/ui/button` to `#lib/components/ui/button/index.js`.
 
