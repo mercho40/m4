@@ -17,8 +17,7 @@
 #
 # Secrets come from the deploy environment through `from.env` and are never
 # committed. haloy treats an unset OR empty variable as missing and aborts, so
-# every one listed here must exist as a GitHub secret and be passed by both
-# deploy.yml's Deploy job and rollback.yml (a rollback re-reads this file).
+# both deploy.yml and rollback.yml must supply every secret listed here.
 name: m4-back
 server: haloy.example.com
 
@@ -53,8 +52,8 @@ env:
 
   # Social sign-in, optional: each provider registers only when both of its
   # values are set. To turn one on, uncomment its pair and add the secret as
-  # a GitHub secret; deploy.yml and rollback.yml already pass
-  # GITHUB_CLIENT_SECRET and GOOGLE_CLIENT_SECRET. The provider's redirect URI
+  # GH_OAUTH_CLIENT_SECRET or GOOGLE_CLIENT_SECRET. The workflows map
+  # GH_OAUTH_CLIENT_SECRET to GITHUB_CLIENT_SECRET. The provider's redirect URI
   # is https://api.example.com/api/auth/callback/<github|google>.
   # - name: GITHUB_CLIENT_ID
   #   value: <client id>

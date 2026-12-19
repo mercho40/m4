@@ -9,7 +9,9 @@ Adapted from tstack's `file-pr` (MIT, see `../tstack-LICENSE`).
 
 ## Before
 
-- `gh pr view` on the branch: if a PR exists, update it rather than opening a second.
+Use the harness’s PR tools where available. The GitHub CLI examples are fallbacks.
+
+- Check the branch with `gh pr view`. If a PR exists, update it rather than opening a second.
 - Never from `main`: branch as `<type>/<summary>`.
 - Read `git diff origin/main...HEAD` whole: it holds what the goal needs and nothing else (no stray files, plans or
   screenshots).
@@ -49,9 +51,7 @@ Then, each only when it applies:
 - **The review's line**, at the start of a line: `Reviewed with review-loop: …` or `Reviewed with council: …`, or
   `Not reviewed: <why>`. PR checks refuse a description without one.
 
-Then the model and harness that made it, subagents that wrote part of it included: `Made with <model> in <harness>.`
-Use the readable name the harness reports, even one you do not recognise, never another model's; if it reports none, name
-the harness only.
+Name the harness used for the work with `Made with <harness>.`
 
 **Credit goes last.** The squash makes the description `main`'s commit message, and Git reads `Co-authored-by:` only
 in its last paragraph. So when other humans' commits are in the PR (`takeover`), end with a blank line and one
@@ -65,9 +65,9 @@ you file: tokens, `.env` values, users' emails from a database, production data.
 
 - A real PR, not a draft. `gh pr create --base main --title … --body-file <file>`; if GraphQL's rate limit is spent,
   `gh api repos/<owner>/<repo>/pulls -f title=… -f head=… -f base=main -F body=@<file>`.
-- Label it `preview` when a person sees the change in a browser: it gets a full-stack preview.
+- For a visible change, use `preview` when configured. Otherwise include local proof and mention the missing preview.
 - In T3 Code, link the PR to the thread.
 - No follow-up comment unless the user asked for one. A comment you post for the user opens with
-  `> [!NOTE]` / `> 🤖 **<model> responding on behalf of <user>**`, then the conclusion and its evidence.
+  `> [!NOTE]` / `> 🤖 **Responding on behalf of <user>**`, then the conclusion and its evidence.
 
 Report the PR's link, its head commit, and its labels.

@@ -30,8 +30,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PREVIEW_DOMAIN: ${{ vars.PREVIEW_DOMAIN }}
-          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
-          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+          NEON_API_KEY: ${{ secrets.PREVIEW_NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.PREVIEW_NEON_PROJECT_ID != vars.NEON_PROJECT_ID && vars.PREVIEW_NEON_PROJECT_ID || '' }}
+          WORKER_NAME: ${{ vars.WORKER_NAME || 'm4-web' }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
@@ -51,7 +52,7 @@ jobs:
           # Tolerant of the exact JSON shapes: collect every name that looks like a preview.
           neon='[]'
           if [ -n "$NEON_API_KEY" ] && [ -n "$NEON_PROJECT_ID" ]; then
-            npm install --global --ignore-scripts neon@8.4.5
+            npm install --global --ignore-scripts neon@9.22.2
             neon=$(neon branches list --project-id "$NEON_PROJECT_ID" --output json \
               | jq '[.. | .name? // empty | strings | select(test("^preview/pr-[0-9]+$")) | ltrimstr("preview/pr-") | tonumber]')
           fi
@@ -59,7 +60,7 @@ jobs:
           if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
             # The Worker's name is the one in apps/web/cloudflare.config.ts.
             workers=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/workers/m4-web/previews" \
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/workers/$WORKER_NAME/previews" \
               | jq '[.. | .name? // empty | strings | select(test("^pr-[0-9]+$")) | ltrimstr("pr-") | tonumber]') \
               || { echo "::warning::could not list the Worker Previews"; workers='[]'; }
           fi

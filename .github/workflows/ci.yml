@@ -97,6 +97,8 @@ jobs:
       - name: Lint, type-check and build
         if: steps.base.outputs.docs_only != 'true'
         env:
+          WORKER_NAME: ${{ vars.WORKER_NAME }}
+          WORKER_REGION: ${{ vars.WORKER_REGION }}
           PUBLIC_API_URL: ${{ vars.PUBLIC_API_URL || 'https://api.example.com' }}
           PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL || 'https://app.example.com' }}
           WEB_DOMAIN: ${{ vars.WEB_DOMAIN }}

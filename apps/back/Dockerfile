@@ -7,7 +7,7 @@
 #
 # Pinned to the same Bun the repo declares in packageManager, so the image and
 # local builds agree.
-FROM oven/bun:1.4.5 AS build
+FROM oven/bun:1.5.0 AS build
 
 WORKDIR /app
 

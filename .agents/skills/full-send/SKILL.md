@@ -19,6 +19,9 @@ touching production or its data any other way, deleting data, closing a PR, or f
 
 ## Steps
 
+Prefer the harness’s PR and CI tools when available. Use the CLI examples as fallbacks.
+
+
 1. **Finish the change.** The smallest change that does what was asked. Fix the case that happened, not every case that
    could. On `main`, branch first (`<type>/<summary>`).
 2. **Prove it.** See "Proof".
@@ -82,8 +85,7 @@ failed; do not run Rollback or push a fix to `main` without asking. A fix goes t
 
 ## Asking
 
-A question in a normal message goes unseen and the thread looks done. Ask with the harness's question tool
-(`AskUserQuestion`), with all the context in the question: the PR link, what blocks you, and the options with your
+A question in a normal message goes unseen and the thread looks done. Ask with the harness's question tool when available, otherwise in chat, with all the context in the question: the PR link, what blocks you, and the options with your
 recommendation first. Ask only when you cannot go on alone: you cannot prove the change, the gate cannot pass and you
 cannot fix it, the next step is outside what this request allows, the goal is ambiguous in a way that changes the
 result, the review has meaningfully grown the change, another PR makes this one obsolete, or the deploy failed. Decide everything else with sensible defaults, and

@@ -13,34 +13,44 @@ A fresh copy of the template has none of this set up, and its workflows say so w
 Repository settings → Secrets and variables → Actions. Each part turns on once everything it needs is set; a part with
 some but not all of its values fails the Deploy job rather than ship half-configured.
 
-| Name                         | Kind     | Read by                                | What                                                                                                                   |
-| ---------------------------- | -------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `HALOY_API_TOKEN`            | secret   | deploy, rollback, pr, preview-teardown | haloyd's API token. Turns the API deploy on.                                                                           |
-| `DATABASE_URL`               | secret   | deploy, rollback                       | Production's Postgres. On Neon, the **direct** host, not `-pooler`: drizzle-kit migrates through it.                    |
-| `BETTER_AUTH_SECRET`         | secret   | deploy, rollback                       | Both apps': Deploy sends it to the API and, as a Worker secret, to the web app.                                        |
-| `GITHUB_CLIENT_SECRET`       | secret   | deploy, rollback                       | Optional, with its `GITHUB_CLIENT_ID` uncommented in `apps/back/haloy.yaml`.                                           |
-| `GOOGLE_CLIENT_SECRET`       | secret   | deploy, rollback                       | Optional, likewise.                                                                                                    |
-| `CLOUDFLARE_API_TOKEN`       | secret   | deploy, rollback, pr, preview-*        | An API token from the "Edit Cloudflare Workers" template, covering the custom domains' zones. Turns the web deploy on. |
-| `CLOUDFLARE_ACCOUNT_ID`      | variable | deploy, rollback, pr, preview-*        | The Cloudflare account the Worker lives in.                                                                            |
-| `PUBLIC_API_URL`             | variable | ci, deploy                             | The API's origin, `https://api.example.com`: haloy.yaml's domain. Inlined into the web build.                          |
-| `PUBLIC_SITE_URL`            | variable | ci, deploy                             | The web app's canonical origin: `https://` and `WEB_DOMAIN`, or the Worker's `workers.dev` URL. Must be haloy.yaml's `WEB_URL`. |
-| `WEB_DOMAIN`                 | variable | ci, deploy                               | Optional: production's custom domain, `app.example.com`. Without it the Worker serves only its `workers.dev` URL. Unsetting it detaches nothing: remove the old domain in the dashboard. |
-| `NEON_API_KEY`               | secret   | deploy, pr, preview-*                  | Optional: restore points before migrating, the migration rehearsal, and previews' databases.                           |
-| `NEON_PROJECT_ID`            | variable | deploy, pr, preview-*                  | The Neon project production lives in.                                                                                  |
-| `NEON_PARENT_BRANCH`         | variable | deploy, pr                             | Production's branch (its name or id).                                                                                  |
-| `NEON_ROLE`, `NEON_DATABASE` | variable | pr                                     | The role and database in `DATABASE_URL`; default `neondb_owner` and `neondb`.                                          |
-| `PREVIEW_DOMAIN`             | variable | ci, deploy, pr, preview-*                | The previews' parent domain (see Previews). Turns previews on, with the Haloy, Cloudflare and Neon rows above.                |
-| `PREVIEW_BETTER_AUTH_SECRET` | secret   | pr                                     | Previews' own secret, never production's.                                                                              |
-| `PREVIEW_MAX`                | variable | pr                                     | Open previews allowed at once; default 2.                                                                              |
-| `TURBO_TEAM`                 | variable | ci, deploy                             | Optional: the Vercel team slug whose Remote Cache Turborepo uses.                                                      |
+| Name | Kind | Read by | What |
+| --- | --- | --- | --- |
+| `HALOY_API_TOKEN` | secret | deploy, rollback, pr, preview-teardown | haloyd's API token. Turns the API deploy on. |
+| `DATABASE_URL` | secret | deploy, rollback | Production's Postgres. On Neon, the **direct** host, not `-pooler`: drizzle-kit migrates through it. |
+| `BETTER_AUTH_SECRET` | secret | deploy, rollback | Both apps': Deploy sends it to the API and, as a Worker secret, to the web app. |
+| `GH_OAUTH_CLIENT_SECRET` | secret | deploy, rollback | Mapped to `GITHUB_CLIENT_SECRET` at runtime. GitHub reserves the `GITHUB_` prefix for Actions secrets. |
+| `GOOGLE_CLIENT_SECRET` | secret | deploy, rollback | Optional Google OAuth client secret. |
+| `CLOUDFLARE_API_TOKEN` | secret | deploy, rollback, pr, preview-* | An API token from the "Edit Cloudflare Workers" template, covering the custom domains' zones. Turns the web deploy on. |
+| `CLOUDFLARE_ACCOUNT_ID` | variable | deploy, rollback, pr, preview-* | The Cloudflare account the Worker lives in. |
+| `PUBLIC_API_URL` | variable | ci, deploy | The API's origin, `https://api.example.com`: haloy.yaml's domain. Inlined into the web build. |
+| `PUBLIC_SITE_URL` | variable | ci, deploy | The web app's canonical origin: `https://` and `WEB_DOMAIN`, or the Worker's `workers.dev` URL. Must be haloy.yaml's `WEB_URL`. |
+| `WORKER_NAME` | variable | ci, deploy, rollback, pr, preview-* | Unique Worker name for this project. Defaults to `m4-web`. |
+| `WORKER_REGION` | variable | ci, deploy, pr | Optional placement near the API, e.g. `aws:sa-east-1`. Leave unset for default placement. |
+| `WEB_DOMAIN` | variable | ci, deploy | Optional: production's custom domain, `app.example.com`. Without it the Worker serves only its `workers.dev` URL. Unsetting it detaches nothing: remove the old domain in the dashboard. |
+| `NEON_API_KEY` | secret | deploy, pr | Optional production restore points and private migration rehearsals. |
+| `NEON_PROJECT_ID` | variable | deploy, pr | The Neon project production lives in. |
+| `NEON_PARENT_BRANCH` | variable | deploy, pr | Production's branch (its name or id). |
+| `NEON_ROLE`, `NEON_DATABASE` | variable | pr | The role and database in `DATABASE_URL`; default `neondb_owner` and `neondb`. |
+| `PREVIEW_NEON_PROJECT_ID` | variable | pr, preview-* | Separate Neon project for previews only. |
+| `PREVIEW_NEON_API_KEY` | secret | pr, preview-* | Key for the preview project. |
+| `PREVIEW_NEON_PARENT_BRANCH` | variable | pr | Optional branch name or ID. New previews use the preview project's default branch when unset. |
+| `PREVIEW_NEON_ROLE`, `PREVIEW_NEON_DATABASE` | variable | pr | Defaults to `neondb_owner` and `neondb`. |
+| `PREVIEW_DOMAIN` | variable | ci, deploy, pr, preview-* | The previews' parent domain (see Previews). Requires Haloy, Cloudflare and the preview settings. |
+| `PREVIEW_BETTER_AUTH_SECRET` | secret | pr | Previews' own secret, never production's. |
+| `PREVIEW_MAX` | variable | pr | Open previews allowed at once; default 2. |
+| `TURBO_TEAM` | variable | ci, deploy | Optional: the Vercel team slug whose Remote Cache Turborepo uses. |
 
 ### Before the first deploy
 
-1. The web app's values are the variables above, never committed: nothing in `apps/web` names a domain. For the API,
-   replace every `example.com` in `apps/back/haloy.yaml` (`server`, the domain, `BETTER_AUTH_URL`, `WEB_URL`,
+1. Give each copy a unique `WORKER_NAME` and set the API's `name` and `image.repository` in `apps/back/haloy.yaml`
+   to a unique unquoted lowercase slug (letters, digits and hyphens). Changing names later targets different resources.
+   The preview config takes the server and app name from that same file. In `haloy.yaml`,
+   replace every `example.com` (`server`, the domain, `BETTER_AUTH_URL`, `WEB_URL`,
    `COOKIE_DOMAIN`); Deploy refuses to ship the placeholder. Sign-in needs both apps on subdomains of one parent domain,
    which is `COOKIE_DOMAIN` (AGENTS.md, "Deployment"), so a web app on `workers.dev` alone serves only signed-out
    pages: `workers.dev` is a public suffix, and no cookie spans it.
+   For social sign-in, uncomment the provider's pair, enter the client ID there and store its secret in Actions.
+   Register `https://<api-host>/api/auth/callback/github` or `https://<api-host>/api/auth/callback/google`.
 2. Cloudflare: the zones of `WEB_DOMAIN` and `PREVIEW_DOMAIN`, if set, on the account; the Worker's custom domains create
    their own DNS records and certificates. The API's host points at the Haloy server.
 3. Nothing to set on the Worker by hand: each deploy carries `PUBLIC_SITE_URL` as a var and
@@ -75,7 +85,7 @@ runs uncached: slower, never wrong.
   here: nothing deploys the web app but this job.
 - A change to a variable deploys nothing by itself: run the Deploy workflow by hand after changing one.
 - With Neon configured, a deploy that migrates first leaves a restore point, `backup/pre-deploy-<sha7>`, for 3 days;
-  the newest two are kept (the free plan holds 10 branches, shared with previews and the rehearsal). Without Neon, take
+  the newest two are kept (allow room for the rehearsal in the production project). Without Neon, take
   your provider's backup before merging a migration.
 - `haloy deploy` exits 0 even when the new container fails its health check, so the job reads its output.
 - A change both apps read ships the tolerant side first, in its own PR: the API deploys before the web app, and either
@@ -110,10 +120,10 @@ runs uncached: slower, never wrong.
 
 ## Previews
 
-- The `preview` label (at most `PREVIEW_MAX` open) deploys the API as `m4-back-pr-<n>` at
+- The `preview` label (at most `PREVIEW_MAX` open) deploys the API as `<api-name>-pr-<n>` at
   `https://pr-<n>.api.<PREVIEW_DOMAIN>` and the web app as Worker Preview `pr-<n>` at
   `https://pr-<n>.app.<PREVIEW_DOMAIN>`, with its own `PUBLIC_SITE_URL` and `PREVIEW_BETTER_AUTH_SECRET` (Previews
-  never inherit the Worker's). The database is a Neon branch copied from production, reset on every push.
+  never inherit the Worker's). Each push resets the PR database from its preview parent before applying migrations.
   Closing the PR or removing the label tears it down; `preview-sweep.yml` catches what is missed, and unlabels PRs idle
   for 7 days.
 - `PREVIEW_DOMAIN` is a registrable domain of its own (`example-preview.dev`), never a subdomain of production's:
@@ -123,9 +133,13 @@ runs uncached: slower, never wrong.
   `main` has deployed the web app with `PREVIEW_DOMAIN` set: run Deploy by hand after setting it. The first
   Preview's certificate can take minutes.
 - Previews are public. To restrict them, put Cloudflare Access in front of `*.app.<PREVIEW_DOMAIN>`.
-- Previews hold a copy of production's users. Treat access to a preview, and to its logs, as access to production data.
+- Create a separate Neon project with an empty parent or synthetic fixtures. Use a project-scoped key where available.
+  Never import real users or credentials. The preview job skips missing settings or a project ID matching production.
+  The private migration rehearsal still uses the production project when configured.
+- When upgrading, remove existing preview labels and let the old teardown finish before switching projects.
+  Clean up any leftover `preview/pr-*` branches in the old project. Reapply labels after configuring the new project.
 - Previews share one cookie domain and cookie name, so signing in to one preview signs out of another.
 - Social sign-in is off on previews (providers accept only exact redirect URIs); email and password work.
-- Logs: render the config as `pr.yml` does, then run haloy with every `from.env` name set to anything (haloy resolves
+- Logs: run `PR=42 PREVIEW_DOMAIN=example-preview.dev .github/scripts/preview-config.sh` with your values, then run haloy with every `from.env` name set to anything (haloy resolves
   them all):
   `PREVIEW_DATABASE_URL=unused PREVIEW_BETTER_AUTH_SECRET=unused haloy logs -c apps/back/haloy.pr.yaml`.

@@ -34,11 +34,12 @@ jobs:
     env:
       PR: ${{ inputs.pr }}
       PREVIEW_DOMAIN: ${{ vars.PREVIEW_DOMAIN }}
+      WORKER_NAME: ${{ vars.WORKER_NAME || 'm4-web' }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       HALOY_TOKEN: ${{ secrets.HALOY_API_TOKEN }}
-      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
-      NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+      NEON_API_KEY: ${{ secrets.PREVIEW_NEON_API_KEY }}
+      NEON_PROJECT_ID: ${{ vars.PREVIEW_NEON_PROJECT_ID != vars.NEON_PROJECT_ID && vars.PREVIEW_NEON_PROJECT_ID || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -51,7 +52,7 @@ jobs:
             echo "::notice::Worker Previews are not configured; nothing to remove there."
             exit 0
           fi
-          bunx cf previews delete "pr-$PR" --worker m4-web --force || echo "no Worker Preview pr-$PR (or already deleted)"
+          bunx cf previews delete "pr-$PR" --worker "$WORKER_NAME" --force || echo "no Worker Preview pr-$PR (or already deleted)"
       - name: Stop the preview API and drop its images
         env:
           # haloy resolves every from.env value even to stop an app: every one
@@ -63,11 +64,8 @@ jobs:
             echo "::notice::Haloy previews are not configured; nothing to stop there."
             exit 0
           fi
-          npm install --global haloy@0.1.0-beta.73
-          # The domain is not checked here as pr.yml does: stopping goes by name.
-          sed -e "s/__PR__/$PR/g" -e "s/__PREVIEW_DOMAIN__/$PREVIEW_DOMAIN/g" \
-            apps/back/haloy.preview.yaml > apps/back/haloy.pr.yaml
-          grep -qx "name: m4-back-pr-$PR" apps/back/haloy.pr.yaml
+          npm install --global haloy@0.1.0-beta.77
+          .github/scripts/preview-config.sh
           haloy server add "$(sed -n 's/^server: *//p' apps/back/haloy.pr.yaml)" "$HALOY_TOKEN" --force
           # A from.env entry this step does not set makes every haloy command
           # below fail before it reaches the server; fail here, loudly, rather
@@ -92,7 +90,7 @@ jobs:
             echo "::notice::Neon is not configured; no branch to delete."
             exit 0
           fi
-          npm install --global --ignore-scripts neon@8.4.5
+          npm install --global --ignore-scripts neon@9.22.2
           if neon branches get "preview/pr-$PR" --project-id "$NEON_PROJECT_ID" >/dev/null 2>&1; then
             neon branches delete "preview/pr-$PR" --project-id "$NEON_PROJECT_ID"
           fi

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { site } from "#lib/site.js";
 	import { goto } from "$app/navigation";
 	import { resolve } from "$app/paths";
 	import { Button } from "#lib/components/ui/button/index.js";
@@ -28,7 +29,7 @@
 </script>
 
 <svelte:head>
-	<title>Your account — M4</title>
+	<title>Your account — {site.name}</title>
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 

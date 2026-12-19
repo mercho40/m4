@@ -1,3 +1,4 @@
+import { site } from "#lib/site.js";
 import { resolve } from "$app/paths";
 import { siteUrl } from "#lib/server/site-url.js";
 import type { RequestHandler } from "./$types";
@@ -11,15 +12,14 @@ export const GET: RequestHandler = ({ url }) => {
 	const homepage = siteUrl(url, resolve("/"));
 	const sitemap = siteUrl(url, resolve("/sitemap.xml"));
 
-	const body = `# M4
+	const body = `# ${site.name}
 
-> A full-stack TypeScript starter: SvelteKit, Elysia, Better Auth, and Drizzle.
+> ${site.description}
 
 ## Links
 
 - [Homepage](${homepage.href})
-- [Sitemap](${sitemap.href})
-- [Source](https://github.com/mercho40/m4)
+- [Sitemap](${sitemap.href})${site.sourceUrl ? `\n- [Source](${site.sourceUrl})` : ""}
 
 ## Notes
 
