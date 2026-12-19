@@ -12,24 +12,21 @@ pass still gets its `review-loop` for the code, once the design rounds are done.
 
 ## Reviewers
 
-A list, so another model is one more line:
+Use the models requested by the user or select one reviewer as in [review-loop](../review-loop/SKILL.md).
+Reviewers must be able to inspect the screenshots.
 
-- Claude Opus 5.5 at high effort. Start it with the native `Agent` tool (`model: "opus"`), read-only.
-
-Run each reviewer three times a round, in parallel, and take the median of each category: one run moves by about half
-a point on the same screenshots, more than most fixes do. Each run is fresh: no history, no earlier scores. A reviewer
-from another provider, when the user names one, starts with `delegate_task` beside the others and scores with them. A
-reviewer that does not answer, or answers without the JSON block, gives `no score`; never invent one.
+Run each reviewer three times a round, in parallel where supported, and take the median of each category: one run moves by about half
+a point on the same screenshots, more than most fixes do. Each run is fresh: no history, no earlier scores. A reviewer that does not answer, or answers without the JSON block, gives `no score`; never invent one.
 
 ## The pack
 
-Everything lives outside git, in `/tmp/m4-design-review/<branch>/`.
+Everything lives outside git, under the system temporary directory in `m4-design-review/<branch>/`.
 
 - **Ours.** With the app running (`test-m4`), capture each scene with the harness's browser at phone (390×844, 2×) and
   desktop (1440×900), into `round-<n>/{phone,desktop}/`. Scenes: `01-home` (`/`, signed out), `02-login`,
   `03-signup`, `04-signup-error` (passwords that do not match), `05-account` (signed in as a fresh user),
   `06-not-found` (any missing path). A long page gets a second shot scrolled to the bottom, `-end`.
-- **References.** The user picks the reference apps for each pass; ask (`AskUserQuestion`) if they did not. Capture
+- **References.** The user picks the reference apps for each pass; ask them if they did not. Capture
   their public pages at the same steps and sizes into `references/<app>/`, with a README saying where each came from
   and which steps were out of reach. Third-party screenshots never go in git.
 
@@ -82,13 +79,13 @@ same.
 
 ## The PR
 
-Label it `preview`. Before the model line of its description, add the scores, one table per reviewer, a row per
+Use the preview guidance in `file-pr`. Before the model line of its description, add the scores, one table per reviewer, a row per
 category and device and a column per round, then the fixes declined and why:
 
 ```markdown
 ## Design review
 
-Rounds: 3. Reviewer: Claude Opus 5.5. References: <apps>.
+Rounds: 3. Reviewer: <model>. References: <apps>.
 
 | Category | Device | Round 1 | Round 2 | Round 3 |
 | --- | --- | --- | --- | --- |

@@ -16,12 +16,10 @@ Both are tracked, so a fresh clone gets the skills and the symlink together.
 | `workers-best-practices` | https://github.com/cloudflare/skills | `632f781` | `skills/workers-best-practices/` |
 | `cf-cli` | https://github.com/cloudflare/skills | `632f781` | `skills/cf-cli/` |
 
-The Svelte tooling was previously delivered by the `svelte@svelte` Claude Code
-plugin. That plugin is now disabled: it installs outside the repo, so teammates
-and non-Claude harnesses got none of it, and leaving it enabled alongside these
-copies would give Claude Code two skills of each name and two MCP servers both
-called `svelte`. The trade is that updates are manual now — re-vendor at a newer
-commit, same as the other skills.
+Keep the Svelte and shadcn-svelte MIT notices in [svelte-LICENSE](svelte-LICENSE) and
+[shadcn-svelte-LICENSE](shadcn-svelte-LICENSE). Refresh notices alongside upstream copies.
+In this workspace, follow the [project conventions](../../AGENTS.md#ui-components) when applying generic
+examples. In particular, translate `$lib/components/ui/button` to `#lib/components/ui/button/index.js`.
 
 To update, re-clone at a newer commit and copy the same directories:
 
@@ -59,12 +57,12 @@ Rewritten for this repo, so updating them means reading upstream's changes, not 
 |---|---|---|---|
 | `full-send` | https://github.com/t3dotgg/tstack | `b4260d8` | This repo's checks, proof and gate; squash-merges, then watches the deploy; stops before merging a design pass, a contract change, or one the live web app cannot survive while the API deploys first |
 | `full-stop` | same | `b4260d8` | Points at `full-send`, without the merge; on pushback the PR becomes a draft, without upstream's `WIP:` title, which PR checks refuse |
-| `review-loop` | same (`sol-loop`) | `b4260d8` | A fresh Claude Opus run as the reviewer; at most 3 rounds |
+| `review-loop` | same (`sol-loop`) | `b4260d8` | One independent reviewer available in the harness; at most 3 rounds |
 | `modernize` | same | `b4260d8` | Migrations and `bun.lock` regenerated, never merged by hand |
-| `council` | same | `b4260d8` | Three fresh Claude Opus runs unless the user names members; decides a question by majority, or reviews a change for at most 3 rounds; on a PR it is the one review |
+| `council` | same | `b4260d8` | Three independent runs unless the user names members; decides a question by majority, or reviews a change for at most 3 rounds; on a PR it is the one review |
 | `file-pr` | same | `b4260d8` | This repo's title rule, PR template, the review's line PR checks look for, labels and credit lines; folds in `leaving-pr-comments`' note for the rare comment |
 | `takeover` | same | `b4260d8` | A new branch by default, `modernize` then `test-m4`, `review-loop` and `file-pr`; authors checked in `git log`, never an agent as co-author |
-| `design-review` | same (`council`), and pingdotgg/t3code#25968's brief | `b4260d8` | Scores screenshots of m4's pages against reference apps the user picks per pass; Claude Opus only by default; stops at 9 in every category or 5 rounds |
+| `design-review` | same (`council`), and pingdotgg/t3code#25968's brief | `b4260d8` | Scores screenshots of m4's pages against reference apps the user picks per pass; one available reviewer by default; stops at 9 in every category or 5 rounds |
 
 `test-m4` is written here after T3 Code's `test-t3-app` (https://github.com/pingdotgg/t3code, `780db26`): local
 Postgres, a fresh user signed up at `/signup`, signed in and out.

@@ -1,101 +1,76 @@
 # M4
 
-Full-stack TypeScript monorepo starter template.
+A full-stack TypeScript template with SvelteKit 3, Svelte 5, Tailwind CSS 4 and shadcn-svelte on the web,
+Elysia and Eden Treaty for the API, and Better Auth backed by Drizzle and PostgreSQL. Bun runs the API
+and Turborepo runs the workspace scripts.
 
-## Stack
+## Start locally
 
-- **Runtime:** Bun
-- **Monorepo:** Turborepo
-- **Frontend:** SvelteKit 3 (Svelte 5), Tailwind CSS 4, shadcn-svelte
-- **Backend:** Elysia
-- **Auth:** Better Auth (email/password, Google, GitHub)
-- **Database:** Drizzle ORM, PostgreSQL
-- **API Client:** Eden Treaty (type-safe RPC)
+Create a repository with **Use this template**, keep `main` as the default branch and clone your copy.
+Install Bun 1.5.0 (see `packageManager`), Node.js 22.19 or newer (CI uses 24), Docker with Compose, and OpenSSL.
+Use a POSIX shell or WSL. Free ports 3000, 3001 and 5432 first.
 
-## Setup
+From the repository root, run once in a fresh checkout with no existing app env files.
 
-```bash
-bun install
-```
-
-Copy environment files and fill in your values:
-
-```bash
-cp apps/back/.env.example apps/back/.env
-cp apps/web/.env.example apps/web/.env
-```
-
-The `BETTER_AUTH_SECRET` must match in both apps. Generate one with:
-
-```bash
-openssl rand -base64 32
-```
-
-Start the local database (Postgres 18) and run migrations:
-
-```bash
-docker compose up -d
+```sh
+bun install --frozen-lockfile
+secret=$(openssl rand -base64 32)
+for app in apps/back apps/web; do
+  sed "s|^BETTER_AUTH_SECRET=.*|BETTER_AUTH_SECRET=$secret|" "$app/.env.example" > "$app/.env"
+done
+unset secret
+docker compose up -d --wait
 bun run db:migrate
-```
-
-## Development
-
-```bash
 bun run dev
 ```
 
-This starts both apps:
-- **Frontend:** http://localhost:3001
-- **Backend:** http://localhost:3000
+Open [the web app](http://localhost:3001) and create an account with email and password.
+The [API health endpoint](http://localhost:3000/health) should return `ok` in its status field.
+Both apps need the same `BETTER_AUTH_SECRET`. Keep it local and generate a fresh one for production.
 
-## Scripts
+On later runs, start Docker Compose, apply any new migrations and run `bun run dev`.
+Stop the apps with Ctrl+C and the database with `docker compose down`. The named volume keeps your data.
 
-| Command | Description |
-|---------|-------------|
-| `bun run dev` | Start all apps in development |
-| `bun run check` | Format check, then lint, type-check and test what changed since `origin/main` |
-| `bun run lint` | ESLint across the monorepo |
-| `bun run check-types` | Type check across monorepo |
-| `bun run test` | API tests on real Postgres, web tests with Vitest |
-| `bun run e2e` | Playwright end-to-end tests (own servers and database) |
+## Make it yours
+
+- Set the name, description and optional public repository URL in [site.ts](apps/web/src/lib/site.ts).
+  Replace the demo copy and metadata on the [landing page](apps/web/src/routes/+page.svelte).
+  Rename the root package if desired, then run `bun install` and commit the updated lockfile.
+  The local `m4` database names can stay as they are.
+- GitHub and Google sign-in are optional. In `apps/back/.env`, set both the client ID and secret for
+  each provider you enable. Register `http://localhost:3000/api/auth/callback/github` or
+  `http://localhost:3000/api/auth/callback/google`. Restart the API. Without credentials, the demo
+  buttons report that the provider is unavailable.
+- Before deploying, choose unique Worker and Haloy app names, configure sibling domains and follow
+  [the operations guide](docs/operations.md). Pushes to `main` deploy only configured services.
+  Public previews require their own domain, secret and Neon project.
+- Review the [architecture decisions](docs/DECISIONS.md), [agent instructions](AGENTS.md) and
+  [bundled skills](.agents/skills/README.md). No agent or paid model is needed to develop locally.
+  PRs require a Conventional Commit title and the review line in the PR template.
+
+## Checks and builds
+
+Run `(cd e2e && bunx playwright install chromium)` once before browser tests.
+Tests create their own databases on the local Postgres server. Playwright uses ports 3070 and 3071.
+
+| Command | What it does |
+| --- | --- |
+| `bun run check` | Check formatting and run lint, types and tests for workspaces affected since `origin/main` |
+| `bun run lint` | Run Bun's linter with the shared ESLint configuration and Svelte plugin |
+| `bun run check-types` | Run Bun's checker for the API and Playwright, and Svelte Check for the web app |
+| `bun run test` | Run API tests on Postgres and web tests with Vitest |
+| `bun run e2e` | Test sign-up and sign-out in Chromium against a local Worker build |
 | `bun run format:fix` | Format with `bun fmt` |
-| `bun run build` | Build all apps |
-| `bun run start` | Build, then run the API's compiled binary locally |
-| `bun run db:generate` | Generate a migration from schema changes |
-| `bun run db:migrate` | Apply migrations |
+| `bun run build` | Build the API executable and Cloudflare Worker |
+| `bun run start` | Build and run the production API locally |
+| `bun run --cwd apps/back build:aot` | Try Bun's experimental native compiler in a separate `server-aot` executable |
+| `bun run db:generate --name <change>` | Generate a migration after editing the schema |
+| `bun run db:migrate` | Apply pending migrations |
 | `bun run db:studio` | Open Drizzle Studio |
 
-## Deployment
+On a fresh `main`, the affected set can be empty. Run the individual scripts for a full check.
+The experimental executable needs its environment exported at runtime. Docker and `start` use the regular build.
 
-Every push to `main` deploys through GitHub Actions: migrations, the API with Haloy, then the web app on Cloudflare Workers. A fresh
-copy of the template skips these steps until configured; see [`docs/operations.md`](docs/operations.md).
+## License
 
-## Project Structure
-
-```
-apps/
-  back/           Elysia API server (port 3000)
-    src/
-      app.ts          The app: routes, auth macro, `type App`
-      index.ts        Server entry: listens, drains on SIGTERM
-      lib/auth.ts     Better Auth configuration
-      db/schema.ts    Drizzle database schema
-      db/relations.ts Drizzle relations (for Better Auth joins)
-      db/drizzle.ts   Database client
-  web/            SvelteKit frontend (port 3001)
-    src/
-      hooks.server.ts     Auth session from cookie cache
-      lib/api.ts          Eden Treaty client
-      lib/auth-client.ts  Better Auth client (browser)
-      lib/server/session.ts  Session revalidation for hooks
-      lib/components/     App components
-      lib/components/ui/  shadcn-svelte components
-      routes/
-        login/            Login page (prerendered)
-        signup/           Signup page (prerendered)
-        (protected)/account/  Signed-in view
-packages/
-  eslint-config/  Shared ESLint config
-e2e/              Playwright end-to-end tests
-docs/             Decisions and operations
-```
+M4 is [MIT licensed](LICENSE). Keep the [upstream notices](.agents/skills/README.md) with the bundled skills.

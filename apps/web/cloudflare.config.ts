@@ -5,20 +5,17 @@ import { bindings, defineConfig } from "cf/config";
 // what differs per deployment comes from the environment (Actions variables),
 // never from lines here. Each name read here is in turbo.json's `build.env`,
 // or a cached build would ship another deployment's values.
-const { PUBLIC_SITE_URL, WEB_DOMAIN, PREVIEW_DOMAIN } = process.env;
+const { PUBLIC_SITE_URL, WEB_DOMAIN, PREVIEW_DOMAIN, WORKER_NAME, WORKER_REGION } = process.env;
 
 export default defineConfig({
 	worker: {
-		name: "m4-web",
+		name: WORKER_NAME || "m4-web",
 		// No newer than the installed workerd supports (its version is a date).
 		compatibilityDate: "2026-11-10",
 		// AsyncLocalStorage, which SvelteKit needs; not the rest of Node's APIs.
 		compatibilityFlags: ["nodejs_als"],
-		// Next to the API and its database in São Paulo (AWS sa-east-1): server-side
-		// calls to the API, such as session revalidation in hooks.server.ts, would
-		// otherwise cross the continent from wherever the visitor is. Static assets
-		// are still served from the edge nearest the visitor.
-		placement: { region: "aws:sa-east-1" },
+		// Set this to the API's region when server-side requests cross regions.
+		placement: WORKER_REGION ? { region: WORKER_REGION } : undefined,
 		// Without WEB_DOMAIN the Worker serves only its workers.dev URL.
 		// app.<PREVIEW_DOMAIN> serves Worker Previews (pr-<n>.app.<PREVIEW_DOMAIN>)
 		// and never production traffic.

@@ -51,12 +51,12 @@ Before calling it done:
 ## Commands
 
 ```bash
-docker compose up -d     # Local Postgres 18 (user, password and database `m4`)
+docker compose up -d --wait # Local Postgres 18 (user, password and database `m4`)
 bun run db:migrate       # Apply migrations (db:generate, db:studio likewise)
 bun run dev              # Both apps, via Turbo
 bun run check            # Format check, then lint, types and tests of what changed since origin/main
-bun run lint             # ESLint, every workspace
-bun run check-types
+bun run lint             # Bun lint with the shared ESLint configs
+bun run check-types      # bun check for API and e2e, svelte-check for web
 bun run test             # apps/back on real Postgres, apps/web with Vitest
 bun run e2e              # Playwright, its own servers and database (e2e/)
 bun run format:fix       # bun fmt, writes
@@ -142,6 +142,9 @@ reads the old shape. All pending migrations run in one transaction, so
 
 ### UI Components
 
+Run the shadcn-svelte CLI in `apps/web`. Translate upstream `$lib` examples to local imports such as
+`#lib/components/ui/button/index.js`. Keep shared dependencies in the root catalog.
+
 Library code is imported through the `#lib/*` subpath import declared in
 `apps/web/package.json` (SvelteKit 3 dropped the generated `$lib` alias), and
 those specifiers need a file extension: `#lib/utils.js`, not `#lib/utils`.
@@ -170,8 +173,7 @@ Copy each app's `.env.example` to `.env`; the examples' `DATABASE_URL` is the
 Each one is declared in `src/env.ts` via `defineEnvVars`, which is what makes it
 importable from `$app/env/public` or `$app/env/private` — SvelteKit 3 no longer
 derives `$env/*` modules from the ambient environment (they are deprecated, and
-removed in SvelteKit 4). The file follows the documented form, with no
-validators of its own.
+removed in SvelteKit 4). The secret is required only at runtime.
 
 - `PUBLIC_API_URL` is `static`: inlined at build time, so it must be present
   for `vite build`.
@@ -192,11 +194,8 @@ validators of its own.
 Worker into `.cloudflare/output`, and `cf`, Cloudflare's CLI, ships that build
 (`cf deploy --prebuilt`). `cf` does not know SvelteKit, so never `cf dev` or
 `cf build`: Vite does both, under Node, because `cloudflare.config.ts` does not
-load under Bun. That file names the Worker (`m4-web`) and sets its placement:
-`aws:sa-east-1`, so it runs next to the API and its database in São Paulo
-rather than at the edge nearest the visitor, since server-side calls to the API
-(session revalidation) would otherwise cross the continent. Static assets and
-prerendered pages still come from the nearest edge. `nodejs_als` is the only
+load under Bun. The build reads `WORKER_NAME` (default `m4-web`) and optional
+`WORKER_REGION` for placement near the API. `nodejs_als` is the only
 Node API it needs; don't turn on `nodejs_compat` without a reason. The Worker's
 runtime values are its vars and secrets, not a process environment:
 `PUBLIC_SITE_URL` is in the build, and the Deploy job sends `BETTER_AUTH_SECRET`
@@ -290,36 +289,16 @@ it cannot migrate itself. `drizzle-kit` needs the `pg` devDependency; the
 - Decisions and their reasons go in `docs/DECISIONS.md`; procedures in
   `docs/operations.md`. Don't commit agent work plans or scratch notes.
 
-## Svelte MCP Tools
+## Agent tooling
 
-You are able to use the Svelte MCP server, where you have access to comprehensive Svelte 5 and SvelteKit documentation. Here's how to use the available tools effectively:
+Skills and their provenance are in [the skill index](.agents/skills/README.md). Use the host's available
+tools for subagents, browser checks, PRs and CI. A missing reviewer must be disclosed. Never claim
+approval or merge on the strength of a self-review.
 
-### 1. list-sections
-Use this FIRST to discover all available documentation sections. Returns a structured list with titles, use_cases, and paths. When asked about Svelte or SvelteKit topics, ALWAYS use this tool at the start of the chat to find relevant sections.
-
-### 2. get-documentation
-Retrieves full documentation content for specific sections. Accepts single or multiple sections. After calling list-sections, you MUST analyze the returned sections (especially the use_cases field) and then use get-documentation to fetch ALL sections relevant to the user's task.
-
-### 3. svelte-autofixer
-Analyzes Svelte code and returns issues and suggestions. You MUST use this tool whenever writing Svelte code before sending it to the user. Keep calling it until no issues or suggestions are returned.
-
-### 4. playground-link
-Generates a Svelte Playground link with the provided code. After completing the code, ask the user if they want a playground link. Only call this tool after user confirmation and NEVER if code was written to files in their project.
-
-## Agent Tooling
-
-Skills live in `.agents/skills/`, with `.claude/skills` symlinked to that
-directory so Claude Code picks them up. Vendored: `elysiajs`, `shadcn-svelte`,
-`svelte-core-bestpractices`, `drizzle`, `workers-best-practices`, `cf-cli`.
-Written for this repo, after tstack:
-`review-loop`, `council`, `file-pr`, `full-send`, `full-stop`, `takeover`,
-`modernize`, `design-review`, and `test-m4`. See `.agents/skills/README.md` for
-provenance, pinned commits, and what was deliberately left out.
-
-`.mcp.json` registers two remote HTTP documentation servers, `better-auth` and
-`svelte`. Both are read-only and need no credentials, so any harness that reads
-`.mcp.json` gets them; `.claude/settings.json` turns them on without a prompt.
-Nothing here depends on a Claude Code plugin.
+`.mcp.json` registers the Svelte and Better Auth documentation servers. For Svelte work start with
+`list-sections`, then `get-documentation` for the relevant use cases. Run `svelte-autofixer` on each
+changed component until clean. If the server isn't exposed, `bunx @sveltejs/mcp <command>` provides
+the same commands. Never upload project files to the playground.
 
 ## Documentation Lookup
 
@@ -327,7 +306,7 @@ Prefer these over recalling API surface from memory — several of these librari
 changed shape recently and the wrong-version answer is the common failure.
 
 - **Turborepo:** `turbo docs <query>` returns URLs pinned to the installed
-  version (v2-11-14.turborepo.dev). Append `.md` to fetch any of them as
+  version. Append `.md` to fetch any of them as
   markdown. This is the defense against turbo 1.x `pipeline` syntax.
 - **Tailwind is v4, CSS-first.** Theme config lives in `@theme` inside
   `apps/web/src/routes/layout.css` (declared in `components.json`). Never create

@@ -1,11 +1,12 @@
 <script lang="ts">
+	import { site } from "#lib/site.js";
 	import { PUBLIC_API_URL } from "$app/env/public";
 	import SignupForm from "#lib/components/signup-form.svelte";
 </script>
 
 <svelte:head>
-	<title>Sign up — M4</title>
-	<meta name="description" content="Create your M4 account." />
+	<title>Sign up — {site.name}</title>
+	<meta name="description" content="Create your {site.name} account." />
 	<meta name="robots" content="noindex, follow" />
 	<!--
 		Sign-in goes straight from the browser to the API, so open that connection

@@ -4,13 +4,15 @@ import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+	// The auth client loads on submit. Discovering it then reloads the page
+	// during the first sign-up in a fresh dev checkout.
+	optimizeDeps: { include: ["better-auth/svelte"] },
 	plugins: [
 		tailwindcss(),
 		// SvelteKit 3 takes its configuration here rather than in svelte.config.js.
 		// Options that aren't SvelteKit's own are forwarded to vite-plugin-svelte.
 		sveltekit({
-			// Deployed to Cloudflare Workers (cloudflare.config.ts, which also places
-			// it next to the API).
+			// Deployed to Cloudflare Workers (cloudflare.config.ts).
 			adapter: adapter(),
 			// The app's one stylesheet is small, so it goes inline in the HTML,
 			// saving a render-blocking request on first load. The trade: every page

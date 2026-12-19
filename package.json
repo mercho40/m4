@@ -22,7 +22,7 @@
   "engines": {
     "node": ">=22.19"
   },
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "trustedDependencies": [],
   "workspaces": {
     "packages": [
@@ -31,7 +31,7 @@
       "e2e"
     ],
     "catalog": {
-      "@better-auth/drizzle-adapter": "^1.7.30",
+      "@better-auth/drizzle-adapter": "^1.7.31",
       "@elysiajs/cors": "^1.4.3",
       "@elysiajs/eden": "^1.4.9",
       "@eslint/js": "^10.0.1",
@@ -43,19 +43,19 @@
       "@sveltejs/vite-plugin-svelte": "^7.3.3",
       "@tailwindcss/vite": "^4.3.5",
       "@typescript/native": "npm:typescript@^7.1.2",
-      "better-auth": "^1.7.30",
-      "bits-ui": "^2.24.2",
-      "bun-types": "^1.4.5",
+      "better-auth": "^1.7.31",
+      "bits-ui": "^2.24.3",
+      "bun-types": "^1.5.0",
       "cf": "^1.2.0",
       "clsx": "^2.1.1",
       "drizzle-kit": "1.0.0-rc.6",
       "drizzle-orm": "1.0.0-rc.6",
-      "elysia": "^1.4.32",
+      "elysia": "^1.4.34",
       "eslint": "^10.17.0",
       "eslint-plugin-svelte": "^3.24.1",
       "globals": "^17.15.0",
       "pg": "^8.23.1",
-      "svelte": "^5.61.1",
+      "svelte": "^5.62.0",
       "svelte-check": "^4.8.1",
       "tailwind-variants": "^4.1.0",
       "tailwindcss": "^4.3.5",

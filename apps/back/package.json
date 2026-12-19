@@ -11,13 +11,14 @@
   },
   "scripts": {
     "build": "bun build --compile --minify --sourcemap --bytecode --target bun --outfile server src/index.ts",
+    "build:aot": "bun compile src/index.ts --outfile server-aot",
     "dev": "bun run --watch src/index.ts",
     "start": "NODE_ENV=production ./server",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
-    "check-types": "tsc --noEmit",
-    "lint": "eslint .",
+    "check-types": "bun check",
+    "lint": "bun lint",
     "test": "bun test --no-env-file --parallel=4 --no-isolate"
   },
   "dependencies": {

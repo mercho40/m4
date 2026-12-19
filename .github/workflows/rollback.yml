@@ -48,14 +48,14 @@ jobs:
           # A rollback re-reads haloy.yaml's `from.env` secrets.
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
-          GITHUB_CLIENT_SECRET: ${{ secrets.GITHUB_CLIENT_SECRET }}
+          GITHUB_CLIENT_SECRET: ${{ secrets.GH_OAUTH_CLIENT_SECRET }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: |
           if [ -z "$HALOY_TOKEN" ]; then
             echo "::notice::Nothing to roll back: the HALOY_API_TOKEN secret is not set, so the API was never deployed from here."
             exit 0
           fi
-          npm install --global haloy@0.1.0-beta.73
+          npm install --global haloy@0.1.0-beta.77
           haloy server add "$(sed -n 's/^server: *//p' apps/back/haloy.yaml)" "$HALOY_TOKEN" --force
           if [ -z "$VERSION" ]; then
             haloy rollback-targets -c apps/back/haloy.yaml
@@ -76,6 +76,7 @@ jobs:
         name: Roll back the web app
         working-directory: apps/web
         env:
+          WORKER_NAME: ${{ vars.WORKER_NAME || 'm4-web' }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
@@ -85,7 +86,7 @@ jobs:
           fi
           set -o pipefail
           if [ -z "$VERSION" ]; then
-            bunx cf workers deployments list --worker m4-web |
+            bunx cf workers deployments list --worker "$WORKER_NAME" |
               jq -r '[.. | objects | select(has("versions") and has("created_on"))][] |
                 "\(.created_on)  \([.versions[].version_id] | join(", "))  \(.annotations["workers/message"] // "")"'
             exit 0
@@ -93,7 +94,7 @@ jobs:
           # cf has no rollback command: a rollback is a deployment of an older
           # version. Cloudflare refuses one whose secrets have changed since
           # unless the checks are bypassed; that version's secrets are wanted.
-          bunx cf workers deployments create --worker m4-web --bypass-deployment-checks --body "$(
+          bunx cf workers deployments create --worker "$WORKER_NAME" --bypass-deployment-checks --body "$(
             jq -cn --arg v "$VERSION" --arg m "Rollback by $GITHUB_ACTOR (run $GITHUB_RUN_ID)" \
               '{strategy: "percentage", versions: [{version_id: $v, percentage: 100}], annotations: {"workers/message": $m}}'
           )"

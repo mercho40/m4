@@ -9,7 +9,9 @@ Adapted from tstack's `file-pr` (MIT, see `../tstack-LICENSE`).
 
 ## Before
 
-- `gh pr view` on the branch: if a PR exists, update it rather than opening a second.
+Use the harness’s PR tools where available. The GitHub CLI examples are fallbacks.
+
+- Check the branch with `gh pr view`. If a PR exists, update it rather than opening a second.
 - Never from `main`: branch as `<type>/<summary>`.
 - Read `git diff origin/main...HEAD` whole: it holds what the goal needs and nothing else (no stray files, plans or
   screenshots).
@@ -65,7 +67,7 @@ you file: tokens, `.env` values, users' emails from a database, production data.
 
 - A real PR, not a draft. `gh pr create --base main --title … --body-file <file>`; if GraphQL's rate limit is spent,
   `gh api repos/<owner>/<repo>/pulls -f title=… -f head=… -f base=main -F body=@<file>`.
-- Label it `preview` when a person sees the change in a browser: it gets a full-stack preview.
+- For a visible change, use `preview` when configured. Otherwise include local proof and mention the missing preview.
 - In T3 Code, link the PR to the thread.
 - No follow-up comment unless the user asked for one. A comment you post for the user opens with
   `> [!NOTE]` / `> 🤖 **<model> responding on behalf of <user>**`, then the conclusion and its evidence.

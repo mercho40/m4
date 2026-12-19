@@ -10,20 +10,18 @@ app, signed in and signed out, and say what you saw. The PR names what you could
 
 ## Start the app
 
-1. **Env.** `apps/back/.env` and `apps/web/.env` must exist. If one is missing, copy its `.env.example`, set
-   `DATABASE_URL=postgresql://m4:m4@localhost:5432/m4` in the API's, and give both the same `BETTER_AUTH_SECRET`
-   (`openssl rand -base64 32`). Never overwrite an existing `.env`: it is the developer's.
-2. **Database.** `docker compose up -d` (Postgres on 5432), then `bun run db:migrate`. Never drop or reset the local
-   database without asking: it may hold the developer's data.
-3. **Ports.** The API is on 3000 and the web app on 3001, and other worktrees and the developer use them too. Run
-   `ss -H -ltnp` first. A dev server from this worktree (`/proc/<pid>/cwd`) you may reuse; one from another checkout
-   is not your code: ask, never kill it.
+1. **Env.** Follow the README for a new checkout. If only one env file is missing, copy only its example
+   and match the existing app’s local `BETTER_AUTH_SECRET` without printing it. Never overwrite developer env files.
+2. **Database.** Verify the API targets local Postgres before migrating. Run `docker compose up -d --wait`
+   then `bun run db:migrate`. Never drop or reset a developer database without asking.
+3. **Ports.** Check ports 3000 and 3001 first with the host's tools (e.g. `ss`, `lsof` or `Get-NetTCPConnection`).
+   Reuse a server only if you can confirm it belongs to this checkout. Never kill someone else's process.
 4. **Dev.** `bun run dev` in the background, keeping its PID, and wait until `http://localhost:3000/health` answers
    and `http://localhost:3001` loads.
 
 ## Walk it
 
-Use the harness's browser: T3 Code's preview tools, Claude in Chrome, or the `agent-browser` CLI. `bun run e2e`
+Use an available browser permitted by the harness, such as `agent-browser` or Playwright. `bun run e2e`
 (Playwright) checks the flow automatically; it does not replace looking at the change.
 
 1. **Signed out.** `/` shows the landing page. `/account` sends you to `/login`.

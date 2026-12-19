@@ -13,7 +13,7 @@
     "prepare": "svelte-kit sync || echo ''",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --tsgo --watch",
     "check-types": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --tsgo",
-    "lint": "eslint .",
+    "lint": "bun lint",
     "test": "vitest run",
     "test:watch": "vitest"
   },

@@ -16,6 +16,7 @@ apps/web/.svelte-kit
 apps/web/build
 apps/web/.cloudflare
 apps/back/server
+apps/back/server-aot
 apps/back/server.map
 .turbo
 **/.turbo

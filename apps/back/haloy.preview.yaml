@@ -1,5 +1,5 @@
-# Template for per-PR preview APIs. CI (.github/workflows/pr.yml) replaces
-# __PR__ with the PR number and __PREVIEW_DOMAIN__ with vars.PREVIEW_DOMAIN,
+# Template for per-PR preview APIs. CI takes the name and server from
+# haloy.yaml, the PR number from GitHub and the domain from PREVIEW_DOMAIN,
 # and writes haloy.pr.yaml next to this file (git-ignored; paths resolve
 # against the config file). Never deploy this template directly, and never
 # give it a name or domain production uses: haloy does not notice two apps
@@ -8,13 +8,13 @@
 #
 # PREVIEW_DOMAIN is a parent domain of its own, not production's, so
 # production session cookies never reach preview code and the other way round.
-name: m4-back-pr-__PR__
+name: __APP__-pr-__PR__
 # The same haloyd as haloy.yaml's.
-server: haloy.example.com
+server: __SERVER__
 
 image:
   # Its own repository: a shared one could race production's re-tag.
-  repository: m4-back-pr-__PR__
+  repository: __APP__-pr-__PR__
   tag: preview
   build_config:
     context: ../..

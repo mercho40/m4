@@ -13,11 +13,9 @@ Not for every PR: a PR's one review is `review-loop` unless the user asks for a 
 
 ## Members
 
-The ones the user names. Otherwise three fresh runs of Claude Opus at high effort.
-
-- Claude: three `Agent` calls in one message, so they run in parallel (`model: "opus"`, `effort: "high"`).
-- Another provider's model, when the user names one: in T3 Code, `orchestrator_capabilities` once, then one
-  `delegate_task` per member. If a named member cannot be reached, say so; never substitute another.
+Use the members the user names, otherwise three independent runs of the reviewer selected as in
+[review-loop](../review-loop/SKILL.md). Start fresh subagents in parallel where supported. Never substitute
+a named member or count your own assessment as a vote. If independent review is unavailable, report it.
 
 Members read; they never edit, commit, push, comment on PRs or start subagents. Do not edit the files they are reading
 while they run. A member that does not answer, or answers out of format, gives `no answer`; never invent one.
@@ -41,7 +39,7 @@ RISKS: <what could go wrong with it>
 The majority wins. With no majority, or when every member rejects every option, the user decides: show the options and
 each member's reasoning in two or three lines. A call that belongs to the owner (a product decision, or an architecture
 choice the template commits every project to) the majority only recommends, unless the owner asked the council to
-settle it: put it to them (`AskUserQuestion`, or the PR's **Decisions**), and `full-send` never merges on it. Check each
+settle it: put it to them through the harness or the PR’s **Decisions**, and `full-send` never merges on it. Check each
 answer's facts against the code before you count it; one that rests on a false fact does not count. Ask again only
 when a new fact changes the question.
 
@@ -69,11 +67,11 @@ When the work is a PR, the council is its review: no `review-loop` as well. Put 
 before the model line of the description, at the start of a line (PR checks look for it), then the table:
 
 ```markdown
-Reviewed with council: 2 rounds with 3 × Claude Opus 5.5. Verdict: approved
+Reviewed with council: 2 rounds with 3 × <model>. Verdict: approved
 
 | Member | Round 1 | Round 2 |
 | --- | --- | --- |
-| Claude Opus 5.5 (1) | 7/10 | 9/10 |
+| <model> (1) | 7/10 | 9/10 |
 ```
 
 For a decision, the description gets the question, the choice and the vote. Edit the description; do not post a

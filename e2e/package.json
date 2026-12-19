@@ -5,8 +5,8 @@
   "scripts": {
     "e2e": "bun ./setup.ts && playwright test",
     "setup": "bun ./setup.ts",
-    "check-types": "tsc --noEmit",
-    "lint": "eslint ."
+    "check-types": "bun check",
+    "lint": "bun lint"
   },
   "devDependencies": {
     "@playwright/test": "catalog:",

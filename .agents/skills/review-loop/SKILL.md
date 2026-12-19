@@ -14,9 +14,11 @@ fix at a time.
 
 ## Reviewer
 
-A fresh Claude Opus run at high effort. In Claude Code, start it with the `Agent` tool. In T3 Code, use the native
-`Agent` too; `delegate_task` is only for another provider's model. If the user names another reviewer, it replaces
-Opus here; do not run two reviewers.
+Start one fresh read-only subagent with the harness's supported delegation tool. Use the model the
+user requests. Otherwise prefer Claude Opus at high effort when available, or use the harness's default
+reviewer. In T3 Code use native delegation for the current provider and `delegate_task` for another provider.
+If a requested model is unavailable, say so and ask before substituting. Without delegation, record
+`Not reviewed: no independent reviewer available` and leave the merge to a human.
 
 The reviewer never edits, commits, pushes, comments on PRs or starts subagents. Do not edit the files under review
 while it runs. No reply, an error or a timeout is not approval.

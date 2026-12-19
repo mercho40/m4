@@ -81,7 +81,7 @@ jobs:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
       # Only read once haloy.yaml's social sign-in lines are uncommented.
-      GITHUB_CLIENT_SECRET: ${{ secrets.GITHUB_CLIENT_SECRET }}
+      GITHUB_CLIENT_SECRET: ${{ secrets.GH_OAUTH_CLIENT_SECRET }}
       GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
       HALOY_TOKEN: ${{ secrets.HALOY_API_TOKEN }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -89,6 +89,8 @@ jobs:
       # The web app's build values and domains: repository variables, not
       # committed files, because m4 is a template. A change to one deploys on
       # the next run that deploys the web app, or on a manual run.
+      WORKER_NAME: ${{ vars.WORKER_NAME }}
+      WORKER_REGION: ${{ vars.WORKER_REGION }}
       PUBLIC_API_URL: ${{ vars.PUBLIC_API_URL }}
       PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL }}
       WEB_DOMAIN: ${{ vars.WEB_DOMAIN }}
@@ -163,9 +165,8 @@ jobs:
       # A Neon branch of production as it was before migrating, so a bad
       # migration can be undone with `neon branches restore` for 3 days. It
       # has no compute, so it costs nothing until used. Only the newest two
-      # restore points are kept: on Neon's free plan a project holds 10
-      # branches, which previews and the migration rehearsal need too. A
-      # failed cleanup warns and never holds the deploy. Without Neon, take
+      # restore points are kept to leave room for migration rehearsals.
+      # A failed cleanup warns and never holds the deploy. Without Neon, take
       # your own provider's backup before merging a migration.
       - if: >-
           steps.configured.outputs.api == 'true' && steps.changed.outputs.back == 'true'
@@ -180,7 +181,7 @@ jobs:
             echo "::notice::No restore point: Neon is not configured (NEON_API_KEY, NEON_PROJECT_ID, NEON_PARENT_BRANCH)."
             exit 0
           fi
-          npm install --global --ignore-scripts neon@8.4.5
+          npm install --global --ignore-scripts neon@9.22.2
           neon branches create --project-id "$NEON_PROJECT_ID" --parent "$NEON_PARENT" \
             --name "backup/pre-deploy-${GITHUB_SHA::7}" --no-compute --no-secrets \
             --expires-at "$(date -u -d '+3 days' +%Y-%m-%dT%H:%M:%SZ)" >/dev/null
@@ -204,7 +205,7 @@ jobs:
         # check (it keeps the old one serving), so read the outcome from its
         # output.
         run: |
-          npm install --global haloy@0.1.0-beta.73
+          npm install --global haloy@0.1.0-beta.77
           haloy server add "$(sed -n 's/^server: *//p' apps/back/haloy.yaml)" "$HALOY_TOKEN" --force
           set -o pipefail
           haloy deploy -c apps/back/haloy.yaml 2>&1 | tee haloy-deploy.log
