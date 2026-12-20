@@ -13,10 +13,11 @@ export const betterAuth = new Elysia({ name: "better-auth" })
 	// This is what `mount` does internally, minus the path rewrite.
 	.all("/api/auth/*", ({ request }) => auth.handler(request), { parse: "none" })
 	.macro({
-		auth: {
+		auth: (mode: true | "fresh") => ({
 			async resolve({ status, request: { headers } }) {
 				const session = await auth.api.getSession({
 					headers,
+					query: { disableCookieCache: mode === "fresh" },
 				});
 
 				if (!session) return status(401);
@@ -26,7 +27,7 @@ export const betterAuth = new Elysia({ name: "better-auth" })
 					session: session.session,
 				};
 			},
-		},
+		}),
 	});
 
 // The app without a server: src/index.ts listens, and tests call
@@ -46,6 +47,11 @@ export const app = new Elysia()
 		}),
 	)
 	.use(betterAuth)
+	// The prerendered forms need only the names the running API registered.
+	.get("/api/providers", ({ set }) => {
+		set.headers["cache-control"] = "public, max-age=60";
+		return Object.keys(auth.options.socialProviders);
+	})
 	.get("/health", () => ({ status: "ok", timestamp: Date.now() }));
 
 export type App = typeof app;

@@ -40,8 +40,8 @@ Stop the apps with Ctrl+C and the database with `docker compose down`. The named
   The local `m4` database names can stay as they are.
 - GitHub and Google sign-in are optional. In `apps/back/.env`, set both the client ID and secret for
   each provider you enable. Register `http://localhost:3000/api/auth/callback/github` or
-  `http://localhost:3000/api/auth/callback/google`. Restart the API. Without credentials, the demo
-  buttons report that the provider is unavailable.
+  `http://localhost:3000/api/auth/callback/google`. Restart the API. The forms show only providers
+  the API registered. Browsers cache the list for up to a minute.
 - Before deploying, choose unique Worker and Haloy app names, configure sibling domains and follow
   [the operations guide](docs/operations.md). Pushes to `main` deploy only configured services.
   Public previews require their own domain, secret and Neon project.

@@ -31,6 +31,7 @@ export const LOGS = fileURLToPath(new URL(".logs/", import.meta.url));
 export const API_ENV = {
 	NODE_ENV: "development",
 	DATABASE_URL,
+	DB_STATEMENT_TIMEOUT_MS: "",
 	BETTER_AUTH_SECRET: SECRET,
 	BETTER_AUTH_URL: API_URL,
 	WEB_URL,

@@ -102,6 +102,7 @@ jobs:
       # the next run that deploys the web app, or on a manual run.
       WORKER_NAME: ${{ vars.WORKER_NAME }}
       WORKER_REGION: ${{ vars.WORKER_REGION }}
+      WORKER_TRACE_SAMPLE_RATE: ${{ vars.WORKER_TRACE_SAMPLE_RATE }}
       PUBLIC_API_URL: ${{ vars.PUBLIC_API_URL }}
       PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL }}
       WEB_DOMAIN: ${{ vars.WEB_DOMAIN }}

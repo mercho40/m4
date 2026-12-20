@@ -11,6 +11,14 @@ function required(name: string): string {
 }
 
 export const DATABASE_URL = required("DATABASE_URL");
+export const DB_STATEMENT_TIMEOUT_MS = Number(process.env.DB_STATEMENT_TIMEOUT_MS || 4000);
+if (
+	!Number.isInteger(DB_STATEMENT_TIMEOUT_MS) ||
+	DB_STATEMENT_TIMEOUT_MS < 0 ||
+	DB_STATEMENT_TIMEOUT_MS > 2_147_483_647
+) {
+	throw new Error("DB_STATEMENT_TIMEOUT_MS must be a non-negative PostgreSQL integer");
+}
 export const BETTER_AUTH_SECRET = required("BETTER_AUTH_SECRET");
 export const BETTER_AUTH_URL = required("BETTER_AUTH_URL");
 export const WEB_URL = required("WEB_URL");

@@ -1,6 +1,7 @@
 import type { Cookies, RequestEvent } from "@sveltejs/kit";
 import { parseJSON } from "better-auth/client";
-import { parseSetCookieHeader, type getCookieCache } from "better-auth/cookies";
+import { getCookieCache, getSessionCookie, parseSetCookieHeader } from "better-auth/cookies";
+import { BETTER_AUTH_SECRET } from "$app/env/private";
 import { PUBLIC_API_URL } from "$app/env/public";
 
 const API_BASE = PUBLIC_API_URL.replace(/\/$/, "");
@@ -34,21 +35,33 @@ function relayCookies(response: Response, cookies: Cookies) {
 	}
 }
 
-/**
- * Revalidate the visitor's session against the API, which re-checks it in the
- * database and re-issues the cookie cache. That cookie is relayed so `handle`
- * can take its fast path again. `handleFetch` attaches the visitor's cookie.
- * Throws when the API is unreachable.
- */
 export async function getSession(event: RequestEvent): Promise<Session> {
+	// Like the API, ignore any leftover cache without a session token.
+	if (!getSessionCookie(event.request)) return null;
+
+	// The API chooses the secure prefix independently of the Worker's NODE_ENV.
+	// SvelteKit's private env module does not populate Better Auth's process.env.
+	const cached = await getCookieCache(event.request, {
+		secret: BETTER_AUTH_SECRET,
+		isSecure: PUBLIC_API_URL.startsWith("https://"),
+	});
+	if (cached) return cached;
+
+	// The token outlives the cache. Recheck it and relay the renewed cookie so
+	// the next page load can skip this round trip.
 	const response = await event.fetch(`${API_BASE}/api/auth/get-session`, {
 		headers: { accept: "application/json" },
+		signal: AbortSignal.timeout(5_000),
 	});
 
-	relayCookies(response, event.cookies);
+	if (!response.ok && response.status !== 401) {
+		throw new Error(`Session API returned ${response.status}`);
+	}
 
 	// Better Auth's own client parser, which revives the ISO date strings into
 	// `Date`s, so a revalidated session has the same shape as one read from
 	// the cookie cache. Plain `response.json()` would leave them strings.
-	return response.ok ? parseJSON<Session>(await response.text()) : null;
+	const session = response.ok ? parseJSON<Session>(await response.text()) : null;
+	relayCookies(response, event.cookies);
+	return session;
 }

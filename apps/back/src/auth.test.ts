@@ -68,7 +68,10 @@ describe("email and password", () => {
 describe("the auth macro", () => {
 	// No production route uses `{ auth: true }` yet, so the test mounts one on
 	// the same plugin the app uses.
-	const guarded = new Elysia().use(betterAuth).get("/me", ({ user }) => ({ id: user.id }), { auth: true });
+	const guarded = new Elysia()
+		.use(betterAuth)
+		.get("/me", ({ user }) => ({ id: user.id }), { auth: true })
+		.get("/sensitive", ({ user }) => ({ id: user.id }), { auth: "fresh" });
 
 	test("answers 401 without a session", async () => {
 		const response = await guarded.handle(apiRequest("GET", "/me"));
@@ -91,5 +94,18 @@ describe("the auth macro", () => {
 		const me = await guarded.handle(apiRequest("GET", "/me", { cookie: cookiesFrom(response) }));
 		expect(me.status).toBe(200);
 		expect(await me.json()).toEqual({ id: user?.id });
+	});
+
+	test("fresh auth rejects a revoked session even while its signed cache is valid", async () => {
+		const { response } = await signUp();
+		const cookie = cookiesFrom(response);
+		const read = (path: string) => guarded.handle(apiRequest("GET", path, { cookie }));
+
+		expect((await read("/sensitive")).status).toBe(200);
+		const logout = await app.handle(apiRequest("POST", "/api/auth/sign-out", { cookie }));
+		expect(logout.status).toBe(200);
+		// A second copy of those cookies never received the deletion headers.
+		expect((await read("/me")).status).toBe(200);
+		expect((await read("/sensitive")).status).toBe(401);
 	});
 });

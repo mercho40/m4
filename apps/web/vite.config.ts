@@ -4,8 +4,7 @@ import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-	// The auth client loads on submit. Discovering it then reloads the page
-	// during the first sign-up in a fresh dev checkout.
+	// Discovering the auth client on first focus would reload a fresh dev checkout.
 	optimizeDeps: { include: ["better-auth/svelte"] },
 	plugins: [
 		tailwindcss(),

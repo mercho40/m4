@@ -1,4 +1,4 @@
-import { isRedirect, type RequestEvent } from "@sveltejs/kit";
+import { isHttpError, isRedirect, type RequestEvent } from "@sveltejs/kit";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { handle } from "./hooks.server.ts";
 
@@ -9,8 +9,8 @@ const SESSION_TOKEN = "better-auth.session_token=token.signature";
 /** `event.fetch`'s call signature, without the extras of Bun's global `fetch` type. */
 type Fetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 
-function event(routeId: string, options: { cookie?: string; fetch?: Fetch } = {}) {
-	const url = new URL(routeId.replace("/(protected)", ""), "http://app.example.test");
+function event(routeId: string | null, options: { cookie?: string; fetch?: Fetch } = {}) {
+	const url = new URL(routeId?.replace("/(protected)", "") ?? "/missing", "http://app.example.test");
 	const headers = new Headers(options.cookie ? { cookie: options.cookie } : {});
 	return {
 		request: new Request(url, { headers }),
@@ -52,6 +52,14 @@ describe("handle", () => {
 
 		expect(response?.status).toBe(200);
 		expect(resolve).toHaveBeenCalledOnce();
+		expect(e.locals.user).toBeNull();
+	});
+
+	test.each([null, "/login"])("skips session lookups for route %s", async (route) => {
+		const e = event(route, { cookie: SESSION_TOKEN });
+		const { resolve } = await run(e);
+		expect(resolve).toHaveBeenCalledOnce();
+		expect(e.fetch).not.toHaveBeenCalled();
 		expect(e.locals.user).toBeNull();
 	});
 
@@ -102,13 +110,30 @@ describe("handle", () => {
 			expect(e.locals.user).toBeNull();
 		});
 
-		test("sends a protected route to /login rather than a 500", async () => {
-			vi.spyOn(console, "error").mockImplementation(() => {});
-			const { thrown, resolve } = await run(
-				event("/(protected)/account", { cookie: SESSION_TOKEN, fetch: unreachable() }),
-			);
+		test.each([unreachable(), async () => new Response(null, { status: 502 })])(
+			"fails closed without redirecting or clearing the session on API failure (%#)",
+			async (fetch) => {
+				vi.spyOn(console, "error").mockImplementation(() => {});
+				const e = event("/(protected)/account", { cookie: SESSION_TOKEN, fetch });
+				const { thrown, resolve } = await run(e);
+				expect(isHttpError(thrown, 503)).toBe(true);
+				expect(resolve).not.toHaveBeenCalled();
+				expect(e.cookies.set).not.toHaveBeenCalled();
+			},
+		);
 
-			expect(isRedirect(thrown) && thrown).toMatchObject({ status: 303, location: "/login" });
+		test("aborts a stalled session check", async () => {
+			vi.spyOn(console, "error").mockImplementation(() => {});
+			const deadline = new AbortController();
+			vi.spyOn(AbortSignal, "timeout").mockReturnValue(deadline.signal);
+			const fetch: Fetch = async (_url, init) => {
+				deadline.abort();
+				init?.signal?.throwIfAborted();
+				return Response.json(null);
+			};
+			const { thrown, resolve } = await run(event("/(protected)/account", { cookie: SESSION_TOKEN, fetch }));
+
+			expect(isHttpError(thrown, 503)).toBe(true);
 			expect(resolve).not.toHaveBeenCalled();
 		});
 	});

@@ -1,47 +1,29 @@
-import { redirect } from "@sveltejs/kit";
+import { error, redirect } from "@sveltejs/kit";
 import type { Handle, HandleFetch, HandleServerError } from "@sveltejs/kit/hooks";
-import { getCookieCache } from "better-auth/cookies";
 import { getSession } from "#lib/server/session.js";
 import { PUBLIC_API_URL } from "$app/env/public";
-import { BETTER_AUTH_SECRET } from "$app/env/private";
 
 const API_ORIGIN = new URL(PUBLIC_API_URL).origin;
 
 export const handle: Handle = async ({ event, resolve }) => {
-	// Fast path: Better Auth's signed cookie cache (its TTL, `cookieCache.maxAge`,
-	// is set in apps/back/src/lib/auth.ts) — no backend call.
-	// The cache cookie's `__Secure-` prefix is decided by the WRITER (the API),
-	// so derive it from the API URL rather than this process's own NODE_ENV.
-	// The secret must be passed explicitly. SvelteKit reads .env for its
-	// `$app/env/*` modules but does not populate `process.env`, so better-auth's
-	// own `env.BETTER_AUTH_SECRET` fallback is undefined here and it throws as
-	// soon as a session_data cookie exists — i.e. on every request after signing in.
-	let session = await getCookieCache(event.request, {
-		secret: BETTER_AUTH_SECRET,
-		isSecure: PUBLIC_API_URL.startsWith("https://"),
-	});
+	const protectedRoute = event.route.id?.startsWith("/(protected)");
+	event.locals.user = null;
 
-	// When the cache lapses, `getCookieCache` returns null — but the user isn't
-	// logged out, the real session token is still valid. Revalidate against the
-	// API so the fast path resumes instead of bouncing to /login every cache
-	// cycle. Skip it when there's no session token at all (a genuinely
-	// logged-out visitor).
-	if (!session && event.request.headers.get("cookie")?.includes("better-auth.session_token")) {
+	// Only the landing page redirects based on identity. Even a 404 would
+	// otherwise trigger a database lookup when the cookie cache lapses.
+	if (protectedRoute || event.route.id === "/") {
 		try {
-			session = await getSession(event);
-		} catch (error) {
-			// Treat the visitor as signed out for this request rather than 500
-			// every page, public ones included, while the API is unreachable.
-			console.error(`[auth] session revalidation failed for ${event.url.pathname}`, error);
+			event.locals.user = (await getSession(event))?.user ?? null;
+		} catch (cause) {
+			console.error("[auth] session check failed", cause);
+			if (protectedRoute) error(503, "We couldn't check your session. Please try again shortly.");
 		}
 	}
-
-	event.locals.user = session?.user ?? null;
 
 	// Guards every route in src/routes/(protected)/. It lives here rather than
 	// in a layout load, which runs concurrently with the page's own load and
 	// never runs at all for form actions or +server.ts endpoints.
-	if (!event.locals.user && event.route.id?.startsWith("/(protected)")) {
+	if (!event.locals.user && protectedRoute) {
 		redirect(303, "/login");
 	}
 

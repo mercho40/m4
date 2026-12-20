@@ -6,6 +6,10 @@ import { bindings, defineConfig } from "cf/config";
 // never from lines here. Each name read here is in turbo.json's `build.env`,
 // or a cached build would ship another deployment's values.
 const { PUBLIC_SITE_URL, WEB_DOMAIN, PREVIEW_DOMAIN, WORKER_NAME, WORKER_REGION } = process.env;
+const traceRate = Number(process.env.WORKER_TRACE_SAMPLE_RATE || 0);
+if (!(traceRate >= 0 && traceRate <= 1)) {
+	throw new Error("WORKER_TRACE_SAMPLE_RATE must be between 0 and 1");
+}
 
 export default defineConfig({
 	worker: {
@@ -25,7 +29,10 @@ export default defineConfig({
 		],
 		workersDev: true,
 		previewUrls: true,
-		observability: { enabled: true },
+		observability: {
+			enabled: true,
+			traces: { enabled: traceRate > 0, headSamplingRate: traceRate },
+		},
 		env: {
 			ASSETS: bindings.assets(),
 			PUBLIC_SITE_URL: PUBLIC_SITE_URL ? bindings.text(PUBLIC_SITE_URL) : undefined,
