@@ -4,6 +4,7 @@
   "agentGuidance": false,
   "globalPassThroughEnv": [
     "DATABASE_URL",
+    "DB_STATEMENT_TIMEOUT_MS",
     "BETTER_AUTH_SECRET",
     "BETTER_AUTH_URL",
     "WEB_URL",
@@ -18,7 +19,14 @@
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "env": ["WORKER_NAME", "WORKER_REGION", "WEB_DOMAIN", "PREVIEW_DOMAIN", "CLOUDFLARE_PREVIEW_BUILD"],
+      "env": [
+        "WORKER_NAME",
+        "WORKER_REGION",
+        "WORKER_TRACE_SAMPLE_RATE",
+        "WEB_DOMAIN",
+        "PREVIEW_DOMAIN",
+        "CLOUDFLARE_PREVIEW_BUILD"
+      ],
       "outputs": [".svelte-kit/**", "!.svelte-kit/generated/dev/**", ".cloudflare/output/**", "server"]
     },
     "transit": {

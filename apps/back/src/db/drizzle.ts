@@ -1,6 +1,6 @@
 import { drizzle } from "drizzle-orm/bun-sql";
 import { relations } from "#back/db/relations.js";
-import { DATABASE_URL } from "#back/lib/env.js";
+import { DATABASE_URL, DB_STATEMENT_TIMEOUT_MS } from "#back/lib/env.js";
 
 export const db = drizzle({
 	connection: {
@@ -19,6 +19,8 @@ export const db = drizzle({
 		idleTimeout: 240,
 		maxLifetime: 1800,
 		connectionTimeout: 10,
+		// Bound each API statement, including lock waits. Migrations use a separate client.
+		connection: DB_STATEMENT_TIMEOUT_MS ? { statement_timeout: DB_STATEMENT_TIMEOUT_MS } : undefined,
 	},
 	relations,
 });

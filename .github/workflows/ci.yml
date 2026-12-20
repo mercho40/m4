@@ -79,6 +79,7 @@ jobs:
         env:
           WORKER_NAME: ${{ vars.WORKER_NAME }}
           WORKER_REGION: ${{ vars.WORKER_REGION }}
+          WORKER_TRACE_SAMPLE_RATE: ${{ vars.WORKER_TRACE_SAMPLE_RATE }}
           PUBLIC_API_URL: ${{ vars.PUBLIC_API_URL || 'https://api.example.com' }}
           PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL || 'https://app.example.com' }}
           WEB_DOMAIN: ${{ vars.WEB_DOMAIN }}

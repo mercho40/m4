@@ -17,6 +17,7 @@ export const TEST_ENV = {
  * the configuration under test: no social providers, no cross-subdomain cookie.
  */
 export const TEST_UNSET = [
+	"DB_STATEMENT_TIMEOUT_MS",
 	"COOKIE_DOMAIN",
 	"GITHUB_CLIENT_ID",
 	"GITHUB_CLIENT_SECRET",

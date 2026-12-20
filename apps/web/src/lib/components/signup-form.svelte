@@ -4,6 +4,7 @@
 	import * as Field from "#lib/components/ui/field/index.js";
 	import { Input } from "#lib/components/ui/input/index.js";
 	import SocialButtons from "#lib/components/social-buttons.svelte";
+	import { preloadAuth } from "#lib/preload-auth.js";
 	import { goto } from "$app/navigation";
 	import { resolve } from "$app/paths";
 
@@ -15,7 +16,8 @@
 
 	async function onsubmit(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
 		event.preventDefault();
-		const data = new FormData(event.currentTarget);
+		const form = event.currentTarget;
+		const data = new FormData(form);
 
 		if (data.get("password") !== data.get("confirmPassword")) {
 			message = "Those passwords do not match.";
@@ -26,15 +28,17 @@
 		message = "";
 
 		try {
-			// Imported on submit, so the auth client is not part of the page load.
 			const { authClient } = await import("#lib/auth-client.js");
 			const { error } = await authClient.signUp.email({
 				name: String(data.get("name")).trim(),
 				email: String(data.get("email")).trim(),
 				password: String(data.get("password")),
 			});
-			// Sign-up also signs in; rerun the loads so they see the new session.
-			if (!error) return await goto(resolve("/(protected)/account"), { refreshAll: true });
+			if (!error) {
+				// Otherwise Back can restore the previous user's details after sign-out.
+				form.reset();
+				return await goto(resolve("/(protected)/account"), { refreshAll: true });
+			}
 			message = error.message || "That account could not be created.";
 		} catch {
 			message = "Could not reach the server. Try again.";
@@ -53,7 +57,13 @@
 			`method="POST"` only matters before hydration: a submit then posts to this
 			page instead of falling back to GET, which would put the password in the URL.
 		-->
-		<form method="POST" {onsubmit} aria-busy={submitting} aria-describedby={message ? `signup-error-${id}` : undefined}>
+		<form
+			{@attach preloadAuth}
+			method="POST"
+			{onsubmit}
+			aria-busy={submitting}
+			aria-describedby={message ? `signup-error-${id}` : undefined}
+		>
 			<Field.Group>
 				<Field.Field>
 					<Field.Label for="name-{id}">Full Name</Field.Label>

@@ -28,6 +28,7 @@ An absent token skips that target. A configured token with missing required sett
 | `PUBLIC_SITE_URL` | variable | ci, deploy | The web app's canonical origin: `https://` and `WEB_DOMAIN`, or the Worker's `workers.dev` URL. Must be haloy.yaml's `WEB_URL`. |
 | `WORKER_NAME` | variable | ci, deploy, rollback, pr, preview-* | Unique Worker name for this project. Defaults to `m4-web`. |
 | `WORKER_REGION` | variable | ci, deploy, pr | Optional placement near the API, e.g. `aws:sa-east-1`. Leave unset for default placement. |
+| `WORKER_TRACE_SAMPLE_RATE` | variable | ci, deploy | Optional fraction of production Worker requests to trace, from 0 (default, off) to 1 (all). |
 | `WEB_DOMAIN` | variable | ci, deploy | Optional: production's custom domain, `app.example.com`. Without it the Worker serves only its `workers.dev` URL. Unsetting it detaches nothing: remove the old domain in the dashboard. |
 | `NEON_API_KEY` | secret | deploy, pr | Optional production restore points and private migration rehearsals. |
 | `NEON_PROJECT_ID` | variable | deploy, pr | The Neon project production lives in. |
@@ -94,6 +95,23 @@ team's "Turborepo CLI" OIDC policy. Bun's package cache works independently.
 - `haloy deploy` exits 0 even when the new container fails its health check, so the job reads its output.
 - A change both apps read ships the tolerant side first, in its own PR: the API deploys before the web app, and either
   can be rolled back alone.
+
+## Diagnosing slow requests
+
+Set `WORKER_TRACE_SAMPLE_RATE` to e.g. `0.05` and run Deploy. In
+[Workers Traces](https://developers.cloudflare.com/workers/observability/traces/), compare the
+request duration with the outgoing session fetch. A cached session skips that fetch. Review
+retention and costs before enabling tracing. To stop, set the rate to zero and redeploy.
+
+The fetch includes network and API time. To isolate database execution, check the session
+lookup's call count and mean execution time in your provider's query statistics or
+[`pg_stat_statements`](https://www.postgresql.org/docs/current/pgstatstatements.html) if available.
+Budget four connections per API process, including overlapping replicas during deploys.
+
+The web server gives session checks five seconds. The API limits each PostgreSQL statement to
+four seconds, including lock waits. To override this, set `DB_STATEMENT_TIMEOUT_MS` in the API
+environment (locally in `apps/back/.env`, on Haloy in `apps/back/haloy.yaml`). Use `0` to inherit
+the server setting, including when a pooler rejects startup parameters. Migrations use a separate client.
 
 ## Rolling back
 

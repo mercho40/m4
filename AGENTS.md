@@ -109,22 +109,26 @@ a global TypeScript override because `typescript-eslint` uses its own compatible
 
 ### Authentication Flow
 
-- `apps/web/src/hooks.server.ts` populates `event.locals.user` from Better Auth's signed cookie
-  cache. Both apps need the same `BETTER_AUTH_SECRET`. A remotely revoked session may remain
-  visible until the cache expires (15 minutes by default). If a session token remains, the web
-  server revalidates via `#lib/server/session.js` and relays the refreshed `Set-Cookie`. On API
-  failure the visitor is signed out for that request. The API exempts `/get-session` from rate
-  limiting because these requests share the web server's IP.
+- `apps/web/src/hooks.server.ts` resolves identity for the landing page and protected routes.
+  Other routes receive `locals.user = null`. Opt in explicitly if another public page needs it.
+  Both apps need the same `BETTER_AUTH_SECRET` for Better Auth's signed cookie cache. When the
+  cache lapses, a remaining token triggers a recheck via `#lib/server/session.js`, which relays
+  the refreshed cookie. On timeout or API failure, protected requests return 503 and the
+  landing page stays public. Keep personal data in page loads with `private, no-store`.
+  The shared layout can survive sign-out and also renders on error pages.
 - Put protected web routes in `src/routes/(protected)/`. Keep the guard in the server hook so it
   runs before page loads, form actions and endpoints. A layout load cannot protect all three.
-  Protect API routes separately with `{ auth: true }` in Elysia. Its macro returns 401 for a
-  missing session and provides `user` and `session` to the handler.
-- The starter's sign-in forms call the API directly through the dynamically imported
-  `#lib/auth-client.js`. Keep credentialed CORS scoped to `WEB_URL`. Keep `method="POST"` to
+  Protect API routes separately with `{ auth: true }` in Elysia. The macro returns 401 for a
+  missing session and provides `user` and `session` to the handler. A remotely revoked session
+  can remain cached for 15 minutes. Use `{ auth: "fresh" }` on sensitive API routes that must
+  check the database on every request. This checks session validity without asking for a password.
+- The starter's sign-in forms preload `#lib/auth-client.js` on first focus and import it on
+  submit. Keep credentialed CORS scoped to `WEB_URL`. Keep `method="POST"` to
   prevent a pre-hydration submit from putting passwords in a URL. Refresh loads after sign-in
   so they see the new cookie. Social callbacks use the canonical web origin.
 - The starter prerenders login and signup. These pages need JavaScript for sign-in and cannot
-  redirect an already signed-in visitor on the server. The landing page disables client-side
+  redirect an already signed-in visitor on the server. The browser fetches the registered
+  provider names after hydration so OAuth credentials stay on the API. The landing page disables client-side
   rendering and can redirect signed-in visitors. Revisit these settings if the flow changes.
 
 ### Database
