@@ -10,9 +10,9 @@ first implementation: do not defend it because someone already built it.
 
 ## What you inherit
 
-- Read the source whole: the PR's title, description, linked issue, commits, diff, review threads and checks; for a
-  T3 Code thread, the thread (`t3_thread_read`) and its worktree's uncommitted changes. Read the user's later
-  corrections too.
+- Read the available source material, including the PR, linked issue, commits, diff, reviews, checks and
+  any later corrections from the user. For a thread, use the host's reader (`t3_thread_read` in T3 Code)
+  and inspect its worktree's uncommitted changes.
 - Pin it to code: the head commit you start from, and any work not yet pushed. The handoff is context, not proof: a
   description that says "done" or "tested" may be wrong.
 - State the original goal in a sentence, and what is left to reach it.
@@ -29,9 +29,8 @@ the user.
 
 ## Finish it
 
-- Rework what the goal needs, simplify where you can, and keep every behaviour the original meant to ship, on both
-  apps where it reaches both. Leave out features it did not set out to add.
-- Prove it yourself: the failure it fixes, then the real flow (`test-m4` for anything a person sees). Its passing
+- Keep the original intent across every affected part of the project. Leave out unrelated features.
+- Prove it yourself: the failure it fixes, then the real flow (`test-app` for anything a person sees). Its passing
   tests are not your proof.
 - Look at the source again before you file: its author may have pushed since you started.
 - Review with `review-loop` (or `council` when the user asked for one), file with `file-pr`, and see CI through as
@@ -47,8 +46,8 @@ the user.
 
 ## Afterwards
 
-Close the original PR, or comment on it, only when the user says so. A comment opens with the agent note in
-`file-pr`, and links the new PR.
+Close the original PR or comment on it only when the user says so. Follow `file-pr` for comments and
+link the new PR.
 
 Report what you inherited (its head commit), what you changed and why, how you proved it, how the credit is kept, and
 what is left to decide, with both PRs' links.

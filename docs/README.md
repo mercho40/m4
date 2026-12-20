@@ -1,15 +1,10 @@
-# m4's internal docs
+# Project documentation
 
-What the code can't show: the decisions and their reasons, and the procedures for running production. How the code
-works is in `AGENTS.md` and in comments beside it.
+Start with the [setup guide](../README.md) to run the app and adapt the starter to your project.
 
-| File                               | What it is                                                                                                   |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| [`DECISIONS.md`](DECISIONS.md)     | Product and architecture decisions, by id (`D-1`…), with their reasons. Change one there, in a PR, like code |
-| [`operations.md`](operations.md)   | Procedures: one-time setup, deploys, rollbacks, migrations, previews                                          |
-
-Rules:
-
-- A decision's id never changes and is never reused; code comments may cite it. A decision replaced by another is
-  marked "Superseded by D-n" rather than deleted.
-- Rewrite a procedure when it changes; don't append a second account.
+- [Project decisions](DECISIONS.md) records choices your team makes. The log starts empty.
+- [Operations](operations.md) covers the included GitHub Actions workflows, optional hosting, migrations,
+  rollbacks and previews. Update the relevant procedure when your deployment changes.
+- [Architecture and contributor guidance](../AGENTS.md#architecture) explains how the starter works and
+  which parts depend on one another. Keep it in sync with the code.
+- [Agent skills](../.agents/skills/README.md) documents the optional workflows and their upstream sources.

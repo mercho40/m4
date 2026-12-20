@@ -5,14 +5,14 @@ Guidance for AI coding agents working in this repository.
 This is the canonical instructions file, read by any harness following the
 `AGENTS.md` convention (`CLAUDE.md` only imports it).
 
-## How we like to work
+## Working conventions
 
-Simple systems, the smallest change that makes the behaviour obvious. Don't keep
-complexity because it exists, and don't add machinery because it looks
-thorough. Fight scope creep; do what was asked, well.
+Use the smallest change that makes the behaviour clear. Follow the developer's instructions.
+If a convention conflicts with the task, explain the conflict before departing from it.
 
-The rest of this file is good defaults, not law. The developer's instructions
-win. If a rule here fights the task, say so before breaking it.
+These defaults describe the starter. Check the current code and [project decisions](docs/DECISIONS.md)
+before assuming a product requirement. Keep project-specific rules here and reusable procedures in
+the [skills](.agents/skills/README.md).
 
 ## Every change
 
@@ -20,9 +20,8 @@ win. If a rule here fights the task, say so before breaking it.
 2. Make the smallest change, and run the checks of what you touched
    (`bun run check`, and `bun run build` when the build could break).
 3. Walk "Hit every surface" below.
-4. Prove it. Anything a person sees or clicks, and any change to sign-in,
-   sessions or an API route the web app calls, gets a look in a browser: the
-   `test-m4` skill.
+4. Use [test-app](.agents/skills/test-app/SKILL.md) to check visible changes, sign-in,
+   sessions and API routes the web app calls in a browser.
 5. Review it with the `review-loop` skill before you open a PR or push new work
    to one, whether or not you were asked (`council` instead when the user asks
    for one). It writes the description's review line; without it, or a
@@ -63,8 +62,8 @@ bun run format:fix       # bun fmt, writes
 bun run build
 ```
 
-`bun scripts/setup-worktree.ts` readies a new git worktree (links the main
-checkout's `.env` files, installs); T3 Code runs it on its own (`t3.json`).
+`bun scripts/setup-worktree.ts` prepares a worktree by linking the main checkout's local
+env files and installing dependencies. The optional T3 Code integration calls it via `t3.json`.
 
 Never `drizzle-kit push` or `pull`: every schema change goes through
 `db:generate` and a committed migration.
@@ -81,55 +80,68 @@ runs install scripts.
 
 **`apps/back`** (port 3000) — Elysia API server with Better Auth, Drizzle ORM, PostgreSQL.
 
-**`apps/web`** (port 3001) — SvelteKit 3 frontend on Svelte 5 with runes and Tailwind CSS 4, deployed to Cloudflare Workers via `@sveltejs/adapter-cloudflare` (`apps/web/cloudflare.config.ts`). Single dark theme: there is no light palette, no `.dark` class and no theme switcher, so the former `dark:` utilities were promoted to base styles in the UI components.
+**`apps/web`** (port 3001) — SvelteKit 3 with Svelte 5 runes, Tailwind CSS 4 and
+`@sveltejs/adapter-cloudflare`. The starter's dark palette is the base theme in
+`apps/web/src/routes/layout.css`. Check the current tokens and theme support before styling components.
 
 ### Type-Safe API Communication
 
-Eden Treaty provides end-to-end type safety between frontend and backend. The backend's `src/app.ts` builds the app and exports `type App = typeof app`, re-exported from `src/index.ts` (which only listens), which `apps/back/package.json` publishes as that package's `.` export, so the frontend imports the type by package name in `src/lib/api.ts`: `import type { App } from "@repo/back"`.
+Import `App` as a type from `@repo/back`. The API defines it in `apps/back/src/app.ts` and
+re-exports it from `src/index.ts`. Use `createApi(event.fetch)` from `apps/web/src/lib/api.ts`
+in server loads. The `handleFetch` hook forwards the visitor's cookie to the API origin,
+which SvelteKit otherwise omits for a sibling subdomain.
 
-`src/lib/api.ts` exports a factory, not a singleton: `createApi(fetch)` returns a Treaty client bound to the fetch you pass, so server loads can hand it `event.fetch`. Nothing imports it yet — `/health` is currently the only route worth calling through Treaty: Better Auth's endpoints sit behind one untyped wildcard route, `.all("/api/auth/*")` in `src/app.ts`. That route, rather than the guide's bare `.mount(auth.handler)`, keeps unknown paths out of Better Auth; the guide's prefixed `.mount("/prefix", …)` would break it, because Elysia strips the prefix while Better Auth builds OAuth callback and email URLs from `BETTER_AUTH_URL` without it.
+Keep Better Auth under `.all("/api/auth/*")` with the full path intact. A bare mount catches
+unrelated paths and a prefixed mount strips the prefix Better Auth needs for callbacks.
 
-Server loads should pass `event.fetch`: `handleFetch` in `hooks.server.ts` attaches the visitor's cookie to every `event.fetch` call to the API origin, which SvelteKit does not do on its own for a sibling subdomain. So `createApi(fetch).some.route.get()` reaches a protected endpoint authenticated, with no headers to forward by hand.
+The web workspace's dependency on `@repo/back` invalidates its type check when the API changes.
+It only needs types, so `apps/web/turbo.json` clears the inherited `^build` dependency.
+List any libraries there that must build before the web app.
 
-`apps/web` depends on `@repo/back` (`workspace:*`) so Turborepo can see the edge and invalidate the web type-check when the backend contract changes. That edge is for types only: `apps/web/turbo.json` clears the `^build` dependency the root config gives `build`, so building the web app does not compile the backend's binary first. If the web app ever depends on a library package that needs building, list it there.
+**Both apps must resolve the same `elysia` copy** for `treaty<App>` to type-check. Bun's isolated
+installer creates a copy per set of resolved peers. Both apps declare `typescript` from the catalog.
+The API uses `bun-types` because adding the optional peer `@types/bun` to only one app splits
+`elysia`. Run `.github/scripts/single-copies.sh` after changing either app's dependencies.
 
-**Both apps must resolve the same `elysia` copy**, or `treaty<App>` fails with "does not satisfy the constraint 'Elysia<…>'". Bun's isolated installer gives a package a separate copy for each distinct set of resolved peers, and `elysia` has `typescript` and `@types/bun` as optional peers. Both apps declare `typescript` from the catalog, and `apps/back` uses `bun-types` because the web app does not have `@types/bun`. Run `.github/scripts/single-copies.sh` after changing either app's dependencies to catch a split.
-
-Svelte Check detects TypeScript 7.1 automatically. Keep `@sveltejs/ts-content-mapper` in `apps/web/tsconfig.json` so the compiler can read `.svelte` files.
+Both apps and Playwright use TypeScript 7.1. Svelte Check detects it automatically.
+Keep `@sveltejs/ts-content-mapper` in `apps/web/tsconfig.json` for `.svelte` files. Avoid
+a global TypeScript override because `typescript-eslint` uses its own compatible version.
 
 ### Authentication Flow
 
-**Server-side (every request):** `hooks.server.ts` reads the session from Better Auth's cookie cache via `getCookieCache()` — no API call to the backend. Populates `event.locals.user` (only; there is no `locals.session`). When the cache lapses (15 minutes, `session.cookieCache.maxAge` in `apps/back/src/lib/auth.ts`; a session revoked on another device stays valid there for up to that long) but a session token is still present, it revalidates via `getSession()` in `#lib/server/session.ts` and relays the refreshed `Set-Cookie`. That call comes from the web server, so the API exempts `/get-session` from rate limiting (`rateLimit.customRules`); otherwise every visitor's revalidation would count against the server's one IP. Requires `BETTER_AUTH_SECRET` in the web app's env (must match the backend's secret).
-
-**Route protection:** `handle` in `hooks.server.ts` redirects to `/login` when there is no user and `event.route.id` is inside the `(protected)` group, so every page, `__data.json` request, form action and `+server.ts` endpoint in `src/routes/(protected)/` is guarded before any of its code runs. `/account`, the signed-in view, is its only route so far. Do not move the guard into a `+layout.server.ts`: SvelteKit runs a layout load concurrently with the page's own `load`, and never for actions or endpoints. If the API is unreachable while revalidating, the visitor is treated as signed out for that request instead of the page 500-ing.
-
-**Backend route protection:** an Elysia auth macro is defined in `src/app.ts` (the `betterAuth` plugin) — add `{ auth: true }` to any route options and it resolves the session from request headers, returns 401 if missing, and provides `user` and `session` to the handler. No route uses it yet; `/health` is public.
-
-**Sign in / sign up / sign out** run in the browser, straight against the API, through `authClient` (`better-auth/svelte`) in `#lib/auth-client.ts`, which every caller imports dynamically on submit or click so it is not part of any page load. The API sets the session cookie on the domain both apps share, and Better Auth sees the browser's own `Origin`, user agent and IP: Haloy puts the real client address in `X-Forwarded-For`, so its per-IP rate limits apply to each visitor. The forms call `goto("/account", { refreshAll: true })` on success so the loads rerun with the new cookie; sign-out on `/account` goes back to `/`. Social sign-in (`social-buttons.svelte`) passes `/account` on the canonical origin (the root layout's `siteUrl`) as `callbackURL`, and the client follows the provider redirect itself. Sign-in therefore needs JavaScript; the forms keep `method="POST"` only so a submit before hydration cannot fall back to a GET with the password in the URL.
-
-`/login` and `/signup` are prerendered (`+page.ts`), so they are static files with no function call per visit; the cost is that an already signed-in visitor sees the form instead of being redirected. `/` is the public landing page and ships no JavaScript (`csr = false` in `+page.server.ts`, whose load sends a signed-in visitor to `/account`). Both sign-in pages `preconnect` to the API origin.
-
-The API's CORS config (`origin: WEB_URL`, `credentials: true`) is what lets these calls carry cookies.
+- `apps/web/src/hooks.server.ts` populates `event.locals.user` from Better Auth's signed cookie
+  cache. Both apps need the same `BETTER_AUTH_SECRET`. A remotely revoked session may remain
+  visible until the cache expires (15 minutes by default). If a session token remains, the web
+  server revalidates via `#lib/server/session.js` and relays the refreshed `Set-Cookie`. On API
+  failure the visitor is signed out for that request. The API exempts `/get-session` from rate
+  limiting because these requests share the web server's IP.
+- Put protected web routes in `src/routes/(protected)/`. Keep the guard in the server hook so it
+  runs before page loads, form actions and endpoints. A layout load cannot protect all three.
+  Protect API routes separately with `{ auth: true }` in Elysia. Its macro returns 401 for a
+  missing session and provides `user` and `session` to the handler.
+- The starter's sign-in forms call the API directly through the dynamically imported
+  `#lib/auth-client.js`. Keep credentialed CORS scoped to `WEB_URL`. Keep `method="POST"` to
+  prevent a pre-hydration submit from putting passwords in a URL. Refresh loads after sign-in
+  so they see the new cookie. Social callbacks use the canonical web origin.
+- The starter prerenders login and signup. These pages need JavaScript for sign-in and cannot
+  redirect an already signed-in visitor on the server. The landing page disables client-side
+  rendering and can redirect signed-in visitors. Revisit these settings if the flow changes.
 
 ### Database
 
-Drizzle ORM 1.0 (release candidate, pinned exactly) with PostgreSQL. Schema in `apps/back/src/db/schema.ts`. Four tables: `user`, `session`, `account`, `verification` — the Better Auth core set. No plugins are enabled beyond the defaults.
+The PostgreSQL schema lives in `apps/back/src/db/schema.ts`. Keep Drizzle ORM and Kit pinned
+together. For Drizzle 1.0, pass the relations from `src/db/relations.ts` to `drizzle` and use
+`@better-auth/drizzle-adapter/relations-v2` with the explicit schema. Better Auth's joined
+reads depend on the relation names `sessions`, `accounts` and `user`. Keep transactions enabled
+to avoid partial writes on failed signup.
 
-Relations are Relational Queries v2, declared with `defineRelations` in `src/db/relations.ts` and passed to `drizzle({ relations })`; 1.0 removed the old `relations()` helper. Better Auth's joined reads (`advanced.database.joins`) run through them, which is why `auth.ts` imports `drizzleAdapter` from `@better-auth/drizzle-adapter/relations-v2` and passes `schema` explicitly. The default `better-auth/adapters/drizzle` still targets v1: it hands `db.query` a raw SQL `where`, which v2 rejects. The relation keys (`sessions`, `accounts`, `user`) are the ones Better Auth's generator emits; its join lookup depends on them.
+Keep `account.issuer` nullable and unindexed. Better Auth no longer supplies it on insert,
+so a required column breaks signup. Social sign-in looks up `(provider_id, account_id)`.
 
-`account.issuer` is **nullable and unindexed**, and that is deliberate. Better Auth 1.7.0-1.7.2 required the column and keyed account identity on `(issuer, account_id)`; 1.7.3 withdrew the requirement and no longer writes it, so a `NOT NULL` there rejects every insert and sign-up returns 500. Migration `20260909180819_relax_account_issuer` (formerly `0002`) relaxes it per the upstream 1.7 upgrade guide — index dropped first, then `NOT NULL` — keeping the column so existing rows survive and a rollback stays possible. Do not re-add the constraint. Migration `20261008183011_account_provider_lookup` (formerly `0003`; generated, not hand-edited) indexes `account(provider_id, account_id)`, which is how social sign-in looks an account up.
-
-Migrations live in `apps/back/migrations`, one folder per migration
-(`<UTC timestamp>_<name>/`, holding `migration.sql` and `snapshot.json`). That
-is drizzle-kit 1.0's layout; `drizzle-kit up` converted the old `0000`-`0003`
-files and `meta/_journal.json`, byte-for-byte on the SQL. Commit every folder
-whole: `drizzle-kit generate` diffs the schema against the latest snapshot, and
-the migrator records each applied migration by folder name in
-`drizzle.__drizzle_migrations`. The first 1.0 `migrate` against a database the
-0.x kit migrated adds `name` and `applied_at` columns to that table and
-backfills `name` (old rows keep a null `applied_at`), so nothing is re-applied.
-`20260821112456_add_account_issuer` and `20260909180819_relax_account_issuer`
-are hand-edited after generation, so never regenerate them.
+Commit the entire generated folder under `apps/back/migrations/`, including `migration.sql`
+and `snapshot.json`. Drizzle Kit diffs against the latest snapshot and records applied folder
+names in `drizzle.__drizzle_migrations`. Preserve the supplied migrations, including the custom
+SQL for adding and relaxing `account.issuer`.
 
 Never edit, rename or delete a migration once it has been applied anywhere. The
 migrator picks what to run by folder name alone (it stores a hash but never
@@ -147,108 +159,55 @@ reads the old shape. All pending migrations run in one transaction, so
 Run the shadcn-svelte CLI in `apps/web`. Translate upstream `$lib` examples to local imports such as
 `#lib/components/ui/button/index.js`. Keep shared dependencies in the root catalog.
 
-Library code is imported through the `#lib/*` subpath import declared in
-`apps/web/package.json` (SvelteKit 3 dropped the generated `$lib` alias), and
-those specifiers need a file extension: `#lib/utils.js`, not `#lib/utils`.
+Use `#lib/*` in the web app and `#back/*` in the API. Include the `.js` extension for TypeScript
+modules. These subpath imports resolve from the importing file's nearest `package.json`, so the web
+type check can follow API types across workspace boundaries without extra aliases.
 
-`apps/back` follows the same convention with `#back/*` for its own internal
-imports. Neither app uses tsconfig `paths` or a SvelteKit `alias` any more:
-subpath imports resolve against the *importing file's* nearest `package.json`,
-so they keep working when the web app's type-check follows a type across the
-workspace boundary into `apps/back/src` — which is what the old `@back/*` alias
-existed to patch up. Use `.js` in these specifiers even though the files are
-`.ts`; that is the standard ESM form and both TypeScript and Bun map it.
-
-`src/lib/components/ui/` contains shadcn-svelte style components (bits-ui + Tailwind). `src/lib/components/` contains app-level components (login-form, signup-form, and the social-buttons they share). Use `cn()` from `src/lib/utils.ts` for class merging — it wraps tailwind-variants' merger, not a second tailwind-merge copy.
+Keep shared UI components under `src/lib/components/ui/` and app components under `src/lib/components/`.
+Use `cn()` from `#lib/utils.js` for class merging.
 
 ## Environment Variables
 
-Copy each app's `.env.example` to `.env`; the examples' `DATABASE_URL` is the
-`docker compose` database.
+Follow the [local setup](README.md#start-locally) to create both env files with the same generated
+secret. Keep developer values private. Check each app's `.env.example` for the current settings.
 
-**`apps/back/.env`:** `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `WEB_URL`, `COOKIE_DOMAIN` (production only), `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
-
-`DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` and `WEB_URL` are validated at import time in `src/lib/env.ts` and throw when missing — a non-null assertion only silences the type checker, and a missing `WEB_URL` would otherwise widen CORS to `*`. Social providers register only when both of their credentials are present. Runtime vars are listed once in `turbo.json` under `globalPassThroughEnv`, since Turborepo 2.x runs tasks in strict env mode. Turborepo infers and hashes `PUBLIC_*` for the SvelteKit app. The web test task excludes it so build URLs cannot override `.env.test`. Its `transit` dependency also excludes it so those URLs cannot invalidate cached test results. `NODE_ENV` is not listed either, so it cannot reach `build` without entering its hash; `start` sets it itself.
-
-**`apps/web/.env`:** `PUBLIC_API_URL`, `PUBLIC_SITE_URL`, `BETTER_AUTH_SECRET` (must match backend)
-
-Each one is declared in `src/env.ts` via `defineEnvVars`, which is what makes it
-importable from `$app/env/public` or `$app/env/private` — SvelteKit 3 no longer
-derives `$env/*` modules from the ambient environment (they are deprecated, and
-removed in SvelteKit 4). The secret is required only at runtime.
-
-- `PUBLIC_API_URL` is `static`: inlined at build time, so it must be present
-  for `vite build`.
-- `BETTER_AUTH_SECRET` is dynamic and only required at runtime, so the secret
-  never lands in the build output or in Turborepo's cache of it, where a cache
-  hit could ship a stale secret after rotation. Do not make it `static`.
-  `vite dev` does write its value to `.svelte-kit/generated/dev/`, which is why
-  the `build` outputs in `turbo.json` exclude that directory.
-- `PUBLIC_SITE_URL` is dynamic and optional at runtime. It must be an absolute
-  URL such as `https://example.com`: nothing validates it, so a bare
-  `example.com` makes every server-rendered page 500.
-
-`PUBLIC_SITE_URL` is required **at build time**: `robots.txt`, `sitemap.xml` and `llms.txt` are prerendered, and `getSiteOrigin` throws during the build rather than bake SvelteKit's prerender placeholder origin into files crawlers read.
+- The API validates `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` and `WEB_URL` in
+  `apps/back/src/lib/env.ts`. Register a social provider only when both its credentials exist.
+- Turborepo uses strict mode. List runtime variables in `globalPassThroughEnv` and hash build
+  inputs. Turborepo infers `PUBLIC_*` for SvelteKit. The web test and its `transit` dependency
+  exclude them so build URLs neither override `.env.test` nor invalidate test results. Keep
+  `NODE_ENV` out of untracked build inputs. The API's `start` script sets it.
+- Declare web variables in `apps/web/src/env.ts` with `defineEnvVars` for the `$app/env/public`
+  and `$app/env/private` modules. Keep `BETTER_AUTH_SECRET` dynamic and required at runtime.
+  Keep `.svelte-kit/generated/dev/` out of cached outputs because it can contain the secret.
+- Supply absolute `PUBLIC_API_URL` and `PUBLIC_SITE_URL` values for builds. The API URL is inlined.
+  The site URL is required for prerendered metadata and callbacks. At runtime the site URL may
+  fall back to the request origin.
 
 ## Deployment
 
-**`apps/web` → Cloudflare Workers.** `@sveltejs/adapter-cloudflare` builds the
-Worker into `.cloudflare/output`, and `cf`, Cloudflare's CLI, ships that build
-(`cf deploy --prebuilt`). `cf` does not know SvelteKit, so never `cf dev` or
-`cf build`: Vite does both, under Node, because `cloudflare.config.ts` does not
-load under Bun. The build reads `WORKER_NAME` (default `m4-web`) and optional
-`WORKER_REGION` for placement near the API. `nodejs_als` is the only
-Node API it needs; don't turn on `nodejs_compat` without a reason. The Worker's
-runtime values are its vars and secrets, not a process environment:
-`PUBLIC_SITE_URL` is in the build, and the Deploy job sends `BETTER_AUTH_SECRET`
-with every deploy. m4 is a template, so what differs per deployment (the build
-values, production's custom domain, the preview domain) lives in repository
-variables, which `cloudflare.config.ts` reads while building. A variable it
-reads must also be in `turbo.json`'s `build.env`, or a cached build ships
-another deployment's values. With no custom domain the Worker serves only its
-`workers.dev` URL. Run the production build locally on workerd with
-`bun run --cwd apps/web preview` (`vite preview`; `BETTER_AUTH_SECRET` comes
-from `apps/web/.env`, but `PUBLIC_SITE_URL` only if exported when building);
-`bun run e2e` does the same.
+The included GitHub Actions workflows support optional deployments. A push to `main` runs
+[Deploy](.github/workflows/deploy.yml). It reuses a passing PR test only for the identical
+tree. Targets without tokens skip. For setup, first deploys, previews and rollbacks, follow
+[operations](docs/operations.md). Use the Rollback workflow, never a local deploy.
 
-**`apps/back` → Docker, deployed with Haloy.** Build context is the repo root,
-not `apps/back`, because the Bun workspace install needs the root lockfile:
-
-```bash
-docker build -f apps/back/Dockerfile -t m4-back .
-```
-
-Multi-stage: `oven/bun` compiles a self-contained binary, which is copied into
-`gcr.io/distroless/base-debian13:nonroot` (Debian 13 is the only base distroless
-still updates; `nonroot` runs it unprivileged). The runtime image has no Bun and no
-`node_modules`. It listens on `PORT` (8080 in the image) and serves `/health`.
-The binary is PID 1 in the container, where SIGTERM has no default action, so
-`src/index.ts` handles it (`app.ts` builds the app without listening, so tests can import it): stop accepting connections, let in-flight requests
-finish, exit.
-
-**Both apps must sit on subdomains of one parent domain** — e.g.
-`app.example.com` and `api.example.com`. Set `COOKIE_DOMAIN=example.com` on the
-backend, which turns on `advanced.crossSubDomainCookies`. This is not optional
-polish: `hooks.server.ts` reads the session cookie from requests to the *web*
-origin, but the cookie is set by the *API* origin. On unrelated domains the
-browser never sends it and Safari's ITP blocks it outright. It works locally
-only because both apps are on `localhost`, where cookies ignore the port.
-
-**Every push to `main` deploys**, through `.github/workflows/deploy.yml`: CI's
-`Test` (skipped when the PR already passed on the same tree), then migrations,
-then the API with Haloy (`apps/back/haloy.yaml`), then the web app with
-`cf deploy`. The API goes first because a new web build may call a new endpoint;
-a change both sides must agree on ships the side that tolerates the other first,
-in its own commit. Nothing else deploys the web app (no Workers Git
-integration). Each half skips with a notice until its secrets and variables are
-set, and the API's refuses to deploy while `haloy.yaml` still holds the
-template's `example.com`. Setup, rollbacks (the `Rollback` workflow, never from a laptop)
-and previews (the `preview` label on a PR) are in `docs/operations.md`.
-
-**Migrations run in the Deploy job, before the API.** The distroless runtime
-image carries only the compiled binary — no Bun, no `drizzle-kit`, no `pg` — so
-it cannot migrate itself. `drizzle-kit` needs the `pg` devDependency; the
-`bun-sql` driver the app uses at runtime is not one the CLI can drive.
+- **Order.** Migrations run before the API, then the web app deploys. Ship the backward-compatible
+  side of a coupled change first in its own PR. The old API must still work during migration.
+- **Cookies.** For the included session flow, put the web app and API on sibling subdomains.
+  Set `COOKIE_DOMAIN` to the shared parent so the web server receives cookies set by the API.
+  Locally both use `localhost` and cookies ignore ports. Leave `COOKIE_DOMAIN` unset there.
+- **Web.** Use Vite under Node for development and builds. The Cloudflare CLI only deploys
+  the prebuilt app. The Cloudflare adapter writes
+  `.cloudflare/output` for `cf deploy --prebuilt`. Use `bun run --cwd apps/web preview` after
+  building to test locally on workerd. Keep per-deployment domains, Worker name and optional
+  region in repository variables. Include build inputs read by `apps/web/cloudflare.config.ts`
+  in Turbo's build hash. The workflow supplies the runtime secret separately. Only
+  `nodejs_als` is enabled by default.
+- **API.** Build from the repository root with `docker build -f apps/back/Dockerfile .` so Bun
+  sees the workspace lockfile. The distroless image runs the compiled binary unprivileged on
+  port 8080. Keep the SIGTERM handler for graceful shutdown as PID 1 and the health endpoint
+  in sync with Haloy. Run migrations in the workflow using Drizzle Kit and `pg`. The runtime
+  image contains neither the CLI nor its driver.
 
 ## Testing
 
@@ -258,28 +217,23 @@ it cannot migrate itself. `drizzle-kit` needs the `pg` devDependency; the
   starts.
 - Extend an existing test before adding one. Test at the lowest layer that
   fails without the fix.
-- API tests are `bun test` in `apps/back`, against the real app
-  (`app.handle(new Request(…))`) on real Postgres. The preload
-  (`apps/back/test/setup.ts`) refuses any database whose name does not end in
-  `_test`, replaces the environment, and gives each worker its own
-  `m4_test_<n>`, rebuilt from the migrations. Create your own data (random
-  emails).
-- Web tests are Vitest in Node for logic modules (`hooks.server.ts`), reading
-  the committed `apps/web/.env.test`.
-- `e2e/` is Playwright: its own API and web servers (ports 3070/3071; the web
-  app's production build under `vite preview`) and database (`m4_e2e`), never
-  the dev servers. Specs end in `.e2e.ts`. Chromium
-  once: `cd e2e && bunx playwright install chromium`.
+- API tests use `bun test` in `apps/back`, `app.handle(request)` and real Postgres. The preload
+  replaces the environment and rebuilds a database per worker from migrations. Use fresh data.
+- Web tests use Vitest in Node with the committed `apps/web/.env.test`.
+- Playwright runs its own API and web preview (ports 3070/3071) and rebuilds its database.
+  Specs end in `.e2e.ts`. Install Chromium once with `(cd e2e && bunx playwright install chromium)`.
+- To isolate projects sharing a Postgres server, set distinct `TEST_DATABASE_URL` and
+  `E2E_DATABASE_URL` values. Database names must end in `_test` and `_e2e` respectively.
+  Point both at disposable test databases only.
 
 ## Branches, PRs and deploys
 
-- `main` is production. Branch as `<type>/<summary>`. PRs squash-merge, so the
-  title is the commit: a Conventional Commit (`feat(web): …`; scopes `web`,
-  `back`, `ci`, `deps`, `docs`), saying why the change matters. The description
-  opens with the problem (`file-pr`). A PR merges when up to date with `main`,
-  with `Test` and `PR checks` green.
-- One implementer and one review per PR ("Every change").
-- Unfinished work merges dark: behind a flag, or a route nothing links to.
+- The included workflows target `main` and expect squash merges. Write a Conventional Commit
+  title explaining the change. Open the description with the problem and include the review
+  line required by [PR checks](.github/workflows/pr.yml).
+- Keep one implementer and one independent review per PR. Before merging, verify the branch
+  is up to date, `Test` and `PR checks` pass and the repository's review requirements are met.
+- Keep unfinished features behind a flag or an unlinked route.
 
 ## Documentation
 
@@ -288,8 +242,8 @@ it cannot migrate itself. `drizzle-kit` needs the `pg` devDependency; the
   comment beside it.
 - When a documented rule changes, rewrite or remove it. Don't append a second
   account.
-- Decisions and their reasons go in `docs/DECISIONS.md`; procedures in
-  `docs/operations.md`. Don't commit agent work plans or scratch notes.
+- Record lasting project decisions and their reasons in `docs/DECISIONS.md`. Keep procedures in
+  `docs/operations.md`. Keep task briefs, review scores and scratch notes out of the checkout.
 
 ## Agent tooling
 
@@ -309,11 +263,10 @@ changed shape recently and the wrong-version answer is the common failure.
 
 - **Turborepo:** `turbo docs <query>` returns URLs pinned to the installed
   version. Append `.md` to fetch any of them as
-  markdown. This is the defense against turbo 1.x `pipeline` syntax.
+  markdown.
 - **Tailwind is v4, CSS-first.** Theme config lives in `@theme` inside
   `apps/web/src/routes/layout.css` (declared in `components.json`). Never create
-  a `tailwind.config.*`. Tailwind publishes no llms.txt and no official skill,
-  so this rule is the only guardrail.
+  a `tailwind.config.*` for this setup.
 - **Bits UI:** fetch `https://bits-ui.com/docs/components/<name>/llms.txt` for a
   single component (~39 KB). Do NOT fetch `https://bits-ui.com/docs/llms.txt` —
   it is 1.9 MB.
